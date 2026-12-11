@@ -146,7 +146,10 @@ free Neon PostgreSQL database.
    values (JWT_SECRET, ADMIN_*) come from `server/.env`. A variable set on the
    command line wins over `.env`.
 2. **API project.** Import the repo into Vercel with Root Directory `server`.
-   Vercel runs the Express app as a function from `src/index.ts`.
+   Vercel runs `npm run build` (tsc), then serves the Express app as a function
+   from `server/index.js`, which loads the compiled `dist/`. The entry is plain
+   JavaScript because Vercel's own TypeScript check resolves dual ESM/CommonJS
+   packages (such as helmet) the wrong way.
    - Set `DATABASE_URL` to Neon's pooled connection string.
    - Set `JWT_SECRET` to a long random value.
 3. **Client project.** Import the repo again with Root Directory `client`.
