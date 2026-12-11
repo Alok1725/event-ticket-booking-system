@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { isUniqueViolation } from '../shared/db/pg-errors.js';
 import { ConflictError } from '../shared/errors.js';
-import type { NewEvent, TicketEvent } from './event.js';
+import type { EventDetails, NewEvent, TicketEvent } from './event.js';
 
 // snake_case columns renamed to the camelCase fields of TicketEvent.
 const EVENT_COLUMNS = `id, code, name, venue, category, starts_at AS "startsAt",
@@ -11,6 +11,8 @@ export interface EventRepository {
   create(event: NewEvent): Promise<TicketEvent>;
   /** Events starting strictly after `now`, soonest first. */
   listUpcoming(now: Date): Promise<TicketEvent[]>;
+  /** Replaces the editable details; null when no event has this id. */
+  update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null>;
 }
 
 export class PgEventRepository implements EventRepository {
@@ -47,6 +49,29 @@ export class PgEventRepository implements EventRepository {
       [now],
     );
     return rows;
+  }
+
+  async update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null> {
+    // seats_available is deliberately absent: only booking, cancelling and
+    // add-seats may change it.
+    const { rows } = await this.pool.query<TicketEvent>(
+      `UPDATE events
+       SET code = $2, name = $3, venue = $4, category = $5, starts_at = $6,
+           price_paise = $7, updated_at = $8
+       WHERE id = $1
+       RETURNING ${EVENT_COLUMNS}`,
+      [
+        id,
+        details.code,
+        details.name,
+        details.venue,
+        details.category,
+        details.startsAt,
+        details.pricePaise,
+        now,
+      ],
+    );
+    return rows[0] ?? null;
   }
 }
 

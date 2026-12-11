@@ -14,3 +14,6 @@ export interface TicketEvent {
 }
 
 export type NewEvent = Omit<TicketEvent, 'id'>;
+
+/** What PUT may change: everything except the id and the seat count. */
+export type EventDetails = Omit<NewEvent, 'seatsAvailable'>;

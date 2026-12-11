@@ -10,5 +10,6 @@ export function eventsRoutes(controller: EventsController, tokens: TokenService)
   router.use(authenticate(tokens));
   router.get('/', controller.list);
   router.post('/', requireRole('admin'), controller.create);
+  router.put('/:id', requireRole('admin'), controller.update);
   return router;
 }

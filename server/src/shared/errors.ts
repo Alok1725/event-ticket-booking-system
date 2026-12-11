@@ -37,3 +37,9 @@ export class ForbiddenError extends DomainError {
     super(403, code, message);
   }
 }
+
+export class NotFoundError extends DomainError {
+  constructor(code: string, message: string) {
+    super(404, code, message);
+  }
+}

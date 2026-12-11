@@ -27,6 +27,8 @@ export const eventDetailsShape = {
     .max(MAX_PRICE_PAISE, `must be at most ${String(MAX_PRICE_PAISE)}`),
 };
 
+export const updateEventSchema = z.strictObject(eventDetailsShape);
+
 export const createEventSchema = z.strictObject({
   ...eventDetailsShape,
   seatsAvailable: z
