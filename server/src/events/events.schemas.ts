@@ -66,4 +66,5 @@ export const addSeatsSchema = z.strictObject({
 export const searchEventsSchema = z.strictObject({
   name: z.string().optional(),
   venue: z.string().optional(),
+  category: z.enum(CATEGORIES).optional(),
 });
