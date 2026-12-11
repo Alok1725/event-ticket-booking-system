@@ -1,18 +1,9 @@
-// Process entry point: builds the real app and starts listening. Kept tiny and
-// excluded from coverage; all behaviour lives in createApp, which tests use.
-import pg from 'pg';
-import { createApp } from './create-app.js';
-import { loadConfig } from './config.js';
-import { systemClock } from './shared/clock.js';
+// Local entry point: builds the real app and starts listening. Kept tiny and
+// excluded from coverage; the building is done (and tested) in composeApp.
+import { composeApp } from './compose.js';
 
-const config = loadConfig(process.env);
-const pool = new pg.Pool({ connectionString: config.databaseUrl });
+const { app, port } = composeApp(process.env);
 
-createApp({
-  pool,
-  auth: config.auth,
-  clock: systemClock,
-  clientOrigin: config.clientOrigin,
-}).listen(config.port, () => {
-  console.log(`API listening on http://localhost:${String(config.port)}`);
+app.listen(port, () => {
+  console.log(`API listening on http://localhost:${String(port)}`);
 });
