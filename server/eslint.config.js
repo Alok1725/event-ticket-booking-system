@@ -17,7 +17,11 @@ export default defineConfig(
     rules: {
       // A leading underscore marks an argument that must exist but is unused,
       // e.g. the fourth parameter Express needs to detect an error handler.
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      // ignoreRestSiblings allows `const { a, ...rest } = x` to drop a key.
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', ignoreRestSiblings: true },
+      ],
     },
   },
   {
