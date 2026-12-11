@@ -27,7 +27,7 @@ export interface AppDependencies {
   clock: Clock;
 }
 
-export function createApp({ pool, auth }: AppDependencies): Express {
+export function createApp({ pool, auth, clock }: AppDependencies): Express {
   // Composition root: the one place that picks concrete implementations.
   const tokens = new JwtTokenService(auth.jwtSecret, auth.tokenTtlSeconds);
   const authService = new AuthService(
@@ -35,7 +35,7 @@ export function createApp({ pool, auth }: AppDependencies): Express {
     new BcryptPasswordHasher(auth.bcryptRounds),
     tokens,
   );
-  const eventsService = new EventsService(new PgEventRepository(pool));
+  const eventsService = new EventsService(new PgEventRepository(pool), clock);
 
   const app = express();
   app.use(express.json());

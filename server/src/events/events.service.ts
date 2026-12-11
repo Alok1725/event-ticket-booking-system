@@ -1,10 +1,23 @@
+import type { Clock } from '../shared/clock.js';
+import { ValidationError } from '../shared/errors.js';
 import type { EventRepository } from './event.repository.js';
 import type { NewEvent, TicketEvent } from './event.js';
 
 export class EventsService {
-  constructor(private readonly events: EventRepository) {}
+  constructor(
+    private readonly events: EventRepository,
+    private readonly clock: Clock,
+  ) {}
 
   create(event: NewEvent): Promise<TicketEvent> {
+    this.assertStartsInFuture(event.startsAt);
     return this.events.create(event);
+  }
+
+  // "Started" means startsAt <= now: the same boundary booking will use.
+  private assertStartsInFuture(startsAt: Date): void {
+    if (startsAt.getTime() <= this.clock.now().getTime()) {
+      throw new ValidationError('startsAt: the event must start in the future', 'EVENT_IN_PAST');
+    }
   }
 }
