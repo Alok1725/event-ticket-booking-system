@@ -1,4 +1,4 @@
-import type { TicketEvent } from '../src/api/types';
+import type { Booking, TicketEvent } from '../src/api/types';
 
 /** A valid event; spread and override fields per test. */
 export function anEvent(overrides: Partial<TicketEvent> = {}): TicketEvent {
@@ -11,6 +11,31 @@ export function anEvent(overrides: Partial<TicketEvent> = {}): TicketEvent {
     startsAt: '2030-06-01T14:00:00.000Z',
     pricePaise: 149900,
     seatsAvailable: 12,
+    ...overrides,
+  };
+}
+
+/** A promise the test resolves or rejects when it chooses. */
+export function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+}
+
+/** A confirmed booking; spread and override fields per test. */
+export function aBooking(overrides: Partial<Booking> = {}): Booking {
+  return {
+    id: 'b1',
+    eventId: 'e1',
+    tickets: 2,
+    totalPaise: 299800,
+    status: 'confirmed',
+    bookedAt: '2030-05-01T10:00:00.000Z',
+    cancelledAt: null,
     ...overrides,
   };
 }

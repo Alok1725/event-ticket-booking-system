@@ -4,22 +4,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../src/api/http';
 import type { TicketEvent } from '../../src/api/types';
 import { EventsPage } from '../../src/events/EventsPage';
-import { anEvent } from '../fixtures';
+import { aBooking, anEvent, deferred } from '../fixtures';
 import { fakeApi, renderWithServices } from '../render';
 
 const rock = anEvent({ id: 'e1', name: 'Rock Night' });
 const jazz = anEvent({ id: 'e2', code: 'JAZZ-1', name: 'Jazz Evening' });
-
-/** A promise the test resolves or rejects when it chooses. */
-function deferred<T>() {
-  let resolve!: (value: T) => void;
-  let reject!: (reason: unknown) => void;
-  const promise = new Promise<T>((res, rej) => {
-    resolve = res;
-    reject = rej;
-  });
-  return { promise, resolve, reject };
-}
 
 describe('EventsPage', () => {
   it('shows a loading message, then every upcoming event as a card', async () => {
@@ -140,5 +129,60 @@ describe('EventsPage', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect(screen.queryByRole('article', { name: 'Rock Night' })).not.toBeInTheDocument();
+  });
+
+  it('confirms a booking, links to My bookings, and refreshes the seat counts', async () => {
+    const listEvents = vi
+      .fn()
+      .mockResolvedValueOnce([rock])
+      .mockResolvedValueOnce([{ ...rock, seatsAvailable: 10 }]);
+    renderWithServices(<EventsPage />, {
+      api: fakeApi({
+        listEvents,
+        bookEvent: vi.fn(() => Promise.resolve(aBooking({ tickets: 2, totalPaise: 299800 }))),
+      }),
+    });
+
+    const card = await screen.findByRole('article', { name: 'Rock Night' });
+    await userEvent.clear(within(card).getByLabelText('Tickets'));
+    await userEvent.type(within(card).getByLabelText('Tickets'), '2');
+    await userEvent.click(within(card).getByRole('button', { name: 'Book Rock Night' }));
+
+    const confirmation = await screen.findByRole('status');
+    expect(confirmation).toHaveTextContent('Booked 2 tickets for Rock Night. Total ₹2,998.');
+    expect(within(confirmation).getByRole('link', { name: 'See my bookings' })).toHaveAttribute(
+      'href',
+      '/bookings',
+    );
+    expect(await within(card).findByText('10 seats left')).toBeInTheDocument();
+    expect(listEvents).toHaveBeenCalledTimes(2);
+  });
+
+  it('says "1 ticket" for a single-ticket booking', async () => {
+    renderWithServices(<EventsPage />, {
+      api: fakeApi({
+        listEvents: vi.fn(() => Promise.resolve([rock])),
+        bookEvent: vi.fn(() => Promise.resolve(aBooking({ tickets: 1, totalPaise: 149900 }))),
+      }),
+    });
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Book Rock Night' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Booked 1 ticket for Rock Night. Total ₹1,499.',
+    );
+  });
+
+  it('closes booking for an event that has already started', async () => {
+    renderWithServices(<EventsPage />, {
+      api: fakeApi({
+        listEvents: vi.fn(() =>
+          Promise.resolve([anEvent({ name: 'Rock Night', startsAt: '2020-01-01T10:00:00.000Z' })]),
+        ),
+      }),
+    });
+
+    const card = await screen.findByRole('article', { name: 'Rock Night' });
+    expect(within(card).getByRole('button', { name: 'Book Rock Night' })).toBeDisabled();
   });
 });
