@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router';
 import { LoginPage } from './auth/LoginPage';
 import { RegisterPage } from './auth/RegisterPage';
 import { PublicOnly, RequireAuth } from './auth/route-guards';
+import { MyBookingsPage } from './bookings/MyBookingsPage';
 import { EventsPage } from './events/EventsPage';
 import { Layout } from './layout/Layout';
 import { NotFoundPage } from './layout/NotFoundPage';
@@ -12,6 +13,7 @@ export function App() {
       <Route element={<Layout />}>
         <Route element={<RequireAuth />}>
           <Route index element={<EventsPage />} />
+          <Route path="bookings" element={<MyBookingsPage />} />
         </Route>
         <Route element={<PublicOnly />}>
           <Route path="login" element={<LoginPage />} />

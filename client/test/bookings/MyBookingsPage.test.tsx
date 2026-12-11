@@ -42,7 +42,7 @@ describe('MyBookingsPage', () => {
     expect(within(rock).getByText('₹2,998')).toBeInTheDocument();
     expect(within(rock).getByText('Confirmed')).toBeInTheDocument();
     expect(within(rock).getByText('NSCI Dome, Mumbai')).toBeInTheDocument();
-    expect(within(rock).getByText(/Sat, 1 Jun 2030/)).toBeInTheDocument();
+    expect(within(rock).getByText(/Sat, 1 Jun,? 2030/)).toBeInTheDocument();
     expect(screen.getByRole('article', { name: 'Jazz Evening' })).toBeInTheDocument();
   });
 

@@ -28,6 +28,9 @@ export function Header() {
             <NavLink to="/" end className={navLinkClass}>
               Events
             </NavLink>
+            <NavLink to="/bookings" className={navLinkClass}>
+              My bookings
+            </NavLink>
             <span className="px-2 text-sm text-ink-soft">{session.user.name}</span>
             <button
               type="button"
