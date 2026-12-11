@@ -21,11 +21,16 @@ describe('GET /api/events/search', () => {
     user = await createUser(pool, 'user');
   });
 
-  async function search(query: Record<string, string> = {}): Promise<string[]> {
-    const response = await request(buildTestApp(pool))
+  function requestSearch(query: Record<string, string>, bearer = user.bearer) {
+    return request(buildTestApp(pool))
       .get('/api/events/search')
       .query(query)
-      .set('Authorization', user.bearer);
+      .set('Authorization', bearer);
+  }
+
+  /** Searches as a user, expects success and returns the event codes in order. */
+  async function search(query: Record<string, string> = {}): Promise<string[]> {
+    const response = await requestSearch(query);
     expect(response.status).toBe(200);
     return response.body.events.map((event: { code: string }) => event.code);
   }
@@ -138,10 +143,7 @@ describe('GET /api/events/search', () => {
   });
 
   it('responds 400 VALIDATION_ERROR for a category that does not exist', async () => {
-    const response = await request(buildTestApp(pool))
-      .get('/api/events/search')
-      .query({ category: 'opera' })
-      .set('Authorization', user.bearer);
+    const response = await requestSearch({ category: 'opera' });
 
     expect(response.status).toBe(400);
     // "category: ..." means the value was rejected, not the parameter itself.
@@ -219,10 +221,7 @@ describe('GET /api/events/search', () => {
     ['maxPrice', '-500'],
     ['maxPrice', '100000001'], // above the highest price an event can have
   ])('responds 400 VALIDATION_ERROR when %s is %j', async (param, value) => {
-    const response = await request(buildTestApp(pool))
-      .get('/api/events/search')
-      .query({ [param]: value })
-      .set('Authorization', user.bearer);
+    const response = await requestSearch({ [param]: value });
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -237,10 +236,7 @@ describe('GET /api/events/search', () => {
   ])(
     'responds 400 VALIDATION_ERROR when the range ends before it starts (%s)',
     async (param, query) => {
-      const response = await request(buildTestApp(pool))
-        .get('/api/events/search')
-        .query(query)
-        .set('Authorization', user.bearer);
+      const response = await requestSearch(query);
 
       expect(response.status).toBe(400);
       expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -279,10 +275,7 @@ describe('GET /api/events/search', () => {
   });
 
   it('responds 400 VALIDATION_ERROR for an unknown parameter', async () => {
-    const response = await request(buildTestApp(pool))
-      .get('/api/events/search')
-      .query({ city: 'Pune' })
-      .set('Authorization', user.bearer);
+    const response = await requestSearch({ city: 'Pune' });
 
     expect(response.status).toBe(400);
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
@@ -296,10 +289,7 @@ describe('GET /api/events/search', () => {
     await insertEvent(pool, { code: 'ROUTE', startsAt: '2030-02-01T10:00:00Z' });
 
     for (const bearer of [user.bearer, admin.bearer]) {
-      const response = await request(buildTestApp(pool))
-        .get('/api/events/search')
-        .query({ name: 'route' })
-        .set('Authorization', bearer);
+      const response = await requestSearch({ name: 'route' }, bearer);
 
       expect(response.status).toBe(200);
       expect(response.body.events.map((event: { code: string }) => event.code)).toEqual(['ROUTE']);
