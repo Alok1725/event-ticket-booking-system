@@ -7,9 +7,16 @@ export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient
 
 export type BookingResult = { booking: Booking } | { refused: BookingRefusal };
 
+/** Why the database refused a cancellation. */
+export type CancelRefusal = 'booking-not-found';
+
+export type CancelResult = { booking: Booking } | { refused: CancelRefusal };
+
 export interface BookingRepository {
   /** Takes the seats and records a confirmed booking, or says why it could not. */
   book(request: BookingRequest, now: Date): Promise<BookingResult>;
+  /** Cancels a booking and gives its seats back, or says why it could not. */
+  cancel(bookingId: string, now: Date): Promise<CancelResult>;
 }
 
 const BOOKING_COLUMNS = `id, event_id AS "eventId", tickets, total_paise AS "totalPaise",
@@ -50,6 +57,28 @@ export class PgBookingRepository implements BookingRepository {
         [userId, eventId, tickets, event.pricePaise * tickets, now],
       );
       return { booking: toBooking(rows[0] as BookingRow) };
+    });
+  }
+
+  cancel(bookingId: string, now: Date): Promise<CancelResult> {
+    // The booking and the seat count change together or not at all.
+    return inTransaction(this.pool, async (client) => {
+      const { rows } = await client.query<BookingRow>(
+        `UPDATE bookings SET status = 'cancelled', cancelled_at = $2
+         WHERE id = $1
+         RETURNING ${BOOKING_COLUMNS}`,
+        [bookingId, now],
+      );
+      const row = rows[0];
+      if (!row) {
+        return { refused: 'booking-not-found' };
+      }
+      await client.query(
+        `UPDATE events SET seats_available = seats_available + $2, updated_at = $3
+         WHERE id = $1`,
+        [row.eventId, row.tickets, now],
+      );
+      return { booking: toBooking(row) };
     });
   }
 }
