@@ -43,4 +43,20 @@ describe('GET /api/events/search', () => {
 
     expect(response.status).toBe(401);
   });
+
+  it('filters by part of the name, ignoring letter case', async () => {
+    await insertEvent(pool, { code: 'ROCK', name: 'Rock Night', startsAt: '2030-02-01T10:00:00Z' });
+    await insertEvent(pool, {
+      code: 'JAZZ',
+      name: 'Jazz Evening',
+      startsAt: '2030-02-02T10:00:00Z',
+    });
+    await insertEvent(pool, {
+      code: 'INDIE',
+      name: 'Indie ROCK Fest',
+      startsAt: '2030-02-03T10:00:00Z',
+    });
+
+    expect(await search({ name: 'rock' })).toEqual(['ROCK', 'INDIE']);
+  });
 });
