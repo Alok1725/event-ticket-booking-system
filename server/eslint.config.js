@@ -25,6 +25,11 @@ export default defineConfig(
     },
   },
   {
+    // The Vercel entry is plain JavaScript (see index.js for why).
+    files: ['index.js'],
+    extends: [js.configs.recommended, prettier],
+  },
+  {
     // Supertest types response bodies as `any`, and matchers such as
     // expect.any() return `any`. Tests check those shapes with assertions,
     // so the no-unsafe-* rules are relaxed for tests only.
