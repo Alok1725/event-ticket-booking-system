@@ -12,3 +12,9 @@ export interface User {
 export interface UserWithPasswordHash extends User {
   passwordHash: string;
 }
+
+/** Who is making a request, as proven by their token. */
+export interface AuthenticatedUser {
+  id: string;
+  role: Role;
+}

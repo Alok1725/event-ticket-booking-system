@@ -17,7 +17,7 @@ function serviceWithNoUsers() {
     hash: vi.fn((password: string) => Promise.resolve(`hashed:${password}`)),
     verify,
   };
-  const tokens: TokenService = { issue: vi.fn(() => 'token') };
+  const tokens: TokenService = { issue: vi.fn(() => 'token'), verify: vi.fn() };
   return { service: new AuthService(users, hasher, tokens), verify };
 }
 
