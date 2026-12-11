@@ -8,7 +8,8 @@ export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient
 export type BookingResult = { booking: Booking } | { refused: BookingRefusal };
 
 /** Why the database refused a cancellation. */
-export type CancelRefusal = 'booking-not-found' | 'not-booking-owner' | 'already-cancelled';
+export type CancelRefusal =
+  'booking-not-found' | 'not-booking-owner' | 'already-cancelled' | 'event-started';
 
 export type CancelResult = { booking: Booking } | { refused: CancelRefusal };
 
@@ -19,8 +20,11 @@ export interface BookingRepository {
   cancel(request: CancelRequest, now: Date): Promise<CancelResult>;
 }
 
-const BOOKING_COLUMNS = `id, event_id AS "eventId", tickets, total_paise AS "totalPaise",
-  status, booked_at AS "bookedAt", cancelled_at AS "cancelledAt"`;
+// Prefixed with the table name so queries that also read events (which has
+// its own id) stay unambiguous.
+const BOOKING_COLUMNS = `bookings.id, bookings.event_id AS "eventId", bookings.tickets,
+  bookings.total_paise AS "totalPaise", bookings.status, bookings.booked_at AS "bookedAt",
+  bookings.cancelled_at AS "cancelledAt"`;
 
 // pg returns bigint as text so that it never loses precision silently.
 type BookingRow = Omit<Booking, 'totalPaise'> & { totalPaise: string };
@@ -67,13 +71,15 @@ export class PgBookingRepository implements BookingRepository {
       // the second waits for the row lock, re-checks, and matches nothing.
       const { rows } = await client.query<BookingRow>(
         `UPDATE bookings SET status = 'cancelled', cancelled_at = $3
-         WHERE id = $1 AND user_id = $2 AND status = 'confirmed'
+         FROM events
+         WHERE bookings.id = $1 AND bookings.user_id = $2 AND bookings.status = 'confirmed'
+           AND events.id = bookings.event_id AND events.starts_at > $3
          RETURNING ${BOOKING_COLUMNS}`,
         [bookingId, userId, now],
       );
       const row = rows[0];
       if (!row) {
-        return { refused: await whyCancelRefused(client, bookingId, userId) };
+        return { refused: await whyCancelRefused(client, { bookingId, userId }, now) };
       }
       await client.query(
         `UPDATE events SET seats_available = seats_available + $2, updated_at = $3
@@ -106,12 +112,14 @@ async function whyRefused(
 /** Runs only after the cancelling UPDATE matched nothing, to report why. */
 async function whyCancelRefused(
   client: pg.PoolClient,
-  bookingId: string,
-  userId: string,
+  { bookingId, userId }: CancelRequest,
+  now: Date,
 ): Promise<CancelRefusal> {
-  const { rows } = await client.query<{ userId: string }>(
-    'SELECT user_id AS "userId" FROM bookings WHERE id = $1',
-    [bookingId],
+  const { rows } = await client.query<{ userId: string; status: string; started: boolean }>(
+    `SELECT bookings.user_id AS "userId", bookings.status, events.starts_at <= $2 AS started
+     FROM bookings JOIN events ON events.id = bookings.event_id
+     WHERE bookings.id = $1`,
+    [bookingId, now],
   );
   const booking = rows[0];
   if (!booking) {
@@ -121,5 +129,8 @@ async function whyCancelRefused(
   if (booking.userId !== userId) {
     return 'not-booking-owner';
   }
-  return 'already-cancelled';
+  if (booking.status === 'cancelled') {
+    return 'already-cancelled';
+  }
+  return 'event-started';
 }

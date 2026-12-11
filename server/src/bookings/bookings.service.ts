@@ -28,6 +28,11 @@ const cancelRefusalErrors: Record<CancelRefusal, () => DomainError> = {
     new ForbiddenError('NOT_BOOKING_OWNER', 'Only the person who made this booking can cancel it'),
   'already-cancelled': () =>
     new ConflictError('BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled'),
+  'event-started': () =>
+    new ConflictError(
+      'EVENT_STARTED',
+      'This event has already started, so the booking can no longer be cancelled',
+    ),
 };
 
 export class BookingsService {
