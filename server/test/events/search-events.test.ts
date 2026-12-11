@@ -167,4 +167,15 @@ describe('GET /api/events/search', () => {
 
     expect(await search({ from: '2029-12-01T00:00:00Z' })).toEqual(['NEXT']);
   });
+
+  it('filters by ticket price range in paise, including prices exactly on either boundary', async () => {
+    await insertEvent(pool, { code: 'FREE', pricePaise: 0, startsAt: '2030-02-01T10:00:00Z' });
+    await insertEvent(pool, { code: 'CHEAP', pricePaise: 50000, startsAt: '2030-02-02T10:00:00Z' });
+    await insertEvent(pool, { code: 'MID', pricePaise: 100000, startsAt: '2030-02-03T10:00:00Z' });
+    await insertEvent(pool, { code: 'DEAR', pricePaise: 250000, startsAt: '2030-02-04T10:00:00Z' });
+
+    expect(await search({ minPrice: '50000', maxPrice: '100000' })).toEqual(['CHEAP', 'MID']);
+    expect(await search({ minPrice: '100000' })).toEqual(['MID', 'DEAR']);
+    expect(await search({ maxPrice: '0' })).toEqual(['FREE']);
+  });
 });
