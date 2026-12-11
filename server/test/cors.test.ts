@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app.js';
+import { createApp } from '../src/create-app.js';
 import { TEST_AUTH_SETTINGS } from './setup/app.js';
 import { TEST_NOW, TestClock } from './setup/clock.js';
 import { createTestPool } from './setup/database.js';

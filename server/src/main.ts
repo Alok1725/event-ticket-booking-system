@@ -1,7 +1,7 @@
 // Process entry point: builds the real app and starts listening. Kept tiny and
 // excluded from coverage; all behaviour lives in createApp, which tests use.
 import pg from 'pg';
-import { createApp } from './app.js';
+import { createApp } from './create-app.js';
 import { loadConfig } from './config.js';
 import { systemClock } from './shared/clock.js';
 

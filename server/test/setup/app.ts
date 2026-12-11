@@ -1,5 +1,5 @@
 import type pg from 'pg';
-import { createApp, type AuthSettings } from '../../src/app.js';
+import { createApp, type AuthSettings } from '../../src/create-app.js';
 import { TEST_NOW, TestClock } from './clock.js';
 
 export const TEST_AUTH_SETTINGS: AuthSettings = {
