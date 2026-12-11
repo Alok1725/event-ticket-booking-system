@@ -1,0 +1,16 @@
+export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
+export type Category = (typeof CATEGORIES)[number];
+
+/** Named TicketEvent because Node already defines a global `Event` type. */
+export interface TicketEvent {
+  id: string;
+  code: string;
+  name: string;
+  venue: string;
+  category: Category;
+  startsAt: Date;
+  pricePaise: number;
+  seatsAvailable: number;
+}
+
+export type NewEvent = Omit<TicketEvent, 'id'>;

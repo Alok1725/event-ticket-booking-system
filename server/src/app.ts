@@ -6,6 +6,10 @@ import { AuthService } from './auth/auth.service.js';
 import { BcryptPasswordHasher } from './auth/password-hasher.js';
 import { JwtTokenService } from './auth/token-service.js';
 import { PgUserRepository } from './auth/user.repository.js';
+import { PgEventRepository } from './events/event.repository.js';
+import { EventsController } from './events/events.controller.js';
+import { eventsRoutes } from './events/events.routes.js';
+import { EventsService } from './events/events.service.js';
 import { errorHandler } from './shared/error-handler.js';
 import { DomainError } from './shared/errors.js';
 
@@ -23,11 +27,13 @@ export interface AppDependencies {
 
 export function createApp({ pool, auth }: AppDependencies): Express {
   // Composition root: the one place that picks concrete implementations.
+  const tokens = new JwtTokenService(auth.jwtSecret, auth.tokenTtlSeconds);
   const authService = new AuthService(
     new PgUserRepository(pool),
     new BcryptPasswordHasher(auth.bcryptRounds),
-    new JwtTokenService(auth.jwtSecret, auth.tokenTtlSeconds),
+    tokens,
   );
+  const eventsService = new EventsService(new PgEventRepository(pool));
 
   const app = express();
   app.use(express.json());
@@ -36,6 +42,7 @@ export function createApp({ pool, auth }: AppDependencies): Express {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(new AuthController(authService)));
+  app.use('/api/events', eventsRoutes(new EventsController(eventsService), tokens));
 
   // Registered after every route, so it only runs when nothing else matched.
   app.use((req, _res, next) => {
