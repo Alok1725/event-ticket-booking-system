@@ -22,6 +22,28 @@ so the first request after a quiet spell can take a few seconds.
 - An event that has bookings cannot be deleted.
 - Admin screens are hidden from other users. The server also checks the role on every admin endpoint.
 
+## Screenshots
+
+**Upcoming events, with search and ticket-style cards**
+
+![Upcoming events with the search form and event cards](docs/screenshots/01-events.png)
+
+**Booking confirmation; the seat count updates straight away**
+
+![Confirmation after booking two tickets](docs/screenshots/02-booking.png)
+
+**My bookings: cancelling asks first, and the safe choice has focus**
+
+![My bookings with the cancel confirmation open](docs/screenshots/03-my-bookings.png)
+
+**Admin: editing an event in place**
+
+![Manage events with the edit form open](docs/screenshots/04-admin.png)
+
+**On a phone, each ticket stacks vertically**
+
+<img src="docs/screenshots/05-mobile.png" alt="Events page on a narrow screen" width="320">
+
 ## Tech stack
 
 | Part | Choice |
