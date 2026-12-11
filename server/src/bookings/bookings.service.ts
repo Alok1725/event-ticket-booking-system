@@ -1,7 +1,14 @@
 import { eventNotFound } from '../events/event.js';
 import type { Clock } from '../shared/clock.js';
-import type { BookingRepository } from './booking.repository.js';
+import { ConflictError, type DomainError } from '../shared/errors.js';
+import type { BookingRefusal, BookingRepository } from './booking.repository.js';
 import type { Booking, BookingRequest } from './booking.js';
+
+const refusalErrors: Record<BookingRefusal, () => DomainError> = {
+  'event-not-found': eventNotFound,
+  'insufficient-seats': () =>
+    new ConflictError('INSUFFICIENT_SEATS', 'Not enough seats are available for this booking'),
+};
 
 export class BookingsService {
   constructor(
@@ -10,10 +17,10 @@ export class BookingsService {
   ) {}
 
   async book(request: BookingRequest): Promise<Booking> {
-    const booking = await this.bookings.book(request, this.clock.now());
-    if (!booking) {
-      throw eventNotFound();
+    const result = await this.bookings.book(request, this.clock.now());
+    if ('refused' in result) {
+      throw refusalErrors[result.refused]();
     }
-    return booking;
+    return result.booking;
   }
 }

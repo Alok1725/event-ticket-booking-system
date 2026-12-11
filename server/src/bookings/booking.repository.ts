@@ -2,9 +2,14 @@ import type pg from 'pg';
 import { inTransaction } from '../shared/db/transaction.js';
 import type { Booking, BookingRequest } from './booking.js';
 
+/** Why the database refused a booking; the service turns each into an API error. */
+export type BookingRefusal = 'event-not-found' | 'insufficient-seats';
+
+export type BookingResult = { booking: Booking } | { refused: BookingRefusal };
+
 export interface BookingRepository {
-  /** Takes the seats and records a confirmed booking; null if the event does not exist. */
-  book(request: BookingRequest, now: Date): Promise<Booking | null>;
+  /** Takes the seats and records a confirmed booking, or says why it could not. */
+  book(request: BookingRequest, now: Date): Promise<BookingResult>;
 }
 
 const BOOKING_COLUMNS = `id, event_id AS "eventId", tickets, total_paise AS "totalPaise",
@@ -22,18 +27,21 @@ function toBooking(row: BookingRow): Booking {
 export class PgBookingRepository implements BookingRepository {
   constructor(private readonly pool: pg.Pool) {}
 
-  book({ userId, eventId, tickets }: BookingRequest, now: Date): Promise<Booking | null> {
+  book({ userId, eventId, tickets }: BookingRequest, now: Date): Promise<BookingResult> {
     // Seats and booking change together or not at all.
     return inTransaction(this.pool, async (client) => {
+      // Check and take the seats in one statement. Parallel bookings queue
+      // on the row lock, and PostgreSQL re-checks the WHERE against the row
+      // as the previous booking left it, so the last seats cannot be sold twice.
       const { rows: events } = await client.query<{ pricePaise: number }>(
         `UPDATE events SET seats_available = seats_available - $2, updated_at = $3
-         WHERE id = $1
+         WHERE id = $1 AND seats_available >= $2
          RETURNING price_paise AS "pricePaise"`,
         [eventId, tickets, now],
       );
       const event = events[0];
       if (!event) {
-        return null;
+        return { refused: await whyRefused(client, eventId) };
       }
       const { rows } = await client.query<BookingRow>(
         `INSERT INTO bookings (user_id, event_id, tickets, total_paise, booked_at)
@@ -41,7 +49,13 @@ export class PgBookingRepository implements BookingRepository {
          RETURNING ${BOOKING_COLUMNS}`,
         [userId, eventId, tickets, event.pricePaise * tickets, now],
       );
-      return toBooking(rows[0] as BookingRow);
+      return { booking: toBooking(rows[0] as BookingRow) };
     });
   }
+}
+
+/** Runs only after the conditional UPDATE matched nothing, to report why. */
+async function whyRefused(client: pg.PoolClient, eventId: string): Promise<BookingRefusal> {
+  const { rowCount } = await client.query('SELECT 1 FROM events WHERE id = $1', [eventId]);
+  return rowCount === 0 ? 'event-not-found' : 'insufficient-seats';
 }
