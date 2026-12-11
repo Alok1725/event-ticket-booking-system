@@ -1,12 +1,14 @@
 import type { Request, Response } from 'express';
-import type { AuthService, RegisterInput } from './auth.service.js';
+import { parse } from '../shared/validate.js';
+import { registerSchema } from './auth.schemas.js';
+import type { AuthService } from './auth.service.js';
 
 export class AuthController {
   constructor(private readonly service: AuthService) {}
 
   // Arrow properties keep `this` bound when Express calls them as plain functions.
   register = async (req: Request, res: Response): Promise<void> => {
-    const result = await this.service.register(req.body as RegisterInput);
+    const result = await this.service.register(parse(registerSchema, req.body));
     res.status(201).json(result);
   };
 }
