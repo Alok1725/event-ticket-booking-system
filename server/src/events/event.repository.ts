@@ -54,24 +54,28 @@ export class PgEventRepository implements EventRepository {
   async update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null> {
     // seats_available is deliberately absent: only booking, cancelling and
     // add-seats may change it.
-    const { rows } = await this.pool.query<TicketEvent>(
-      `UPDATE events
+    try {
+      const { rows } = await this.pool.query<TicketEvent>(
+        `UPDATE events
        SET code = $2, name = $3, venue = $4, category = $5, starts_at = $6,
            price_paise = $7, updated_at = $8
        WHERE id = $1
        RETURNING ${EVENT_COLUMNS}`,
-      [
-        id,
-        details.code,
-        details.name,
-        details.venue,
-        details.category,
-        details.startsAt,
-        details.pricePaise,
-        now,
-      ],
-    );
-    return rows[0] ?? null;
+        [
+          id,
+          details.code,
+          details.name,
+          details.venue,
+          details.category,
+          details.startsAt,
+          details.pricePaise,
+          now,
+        ],
+      );
+      return rows[0] ?? null;
+    } catch (error) {
+      throw translateCodeConflict(error, details.code);
+    }
   }
 }
 
