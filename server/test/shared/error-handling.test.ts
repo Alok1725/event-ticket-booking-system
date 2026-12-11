@@ -11,4 +11,16 @@ describe('error handling', () => {
       error: { code: 'ROUTE_NOT_FOUND', message: 'Route GET /api/does-not-exist not found' },
     });
   });
+
+  it('responds 400 INVALID_JSON when the request body is malformed JSON', async () => {
+    const response = await request(createApp())
+      .post('/api/anything')
+      .set('Content-Type', 'application/json')
+      .send('{"tickets": 2');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' },
+    });
+  });
 });
