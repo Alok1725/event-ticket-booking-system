@@ -184,6 +184,18 @@ free Neon PostgreSQL database.
 Every API response sends `Cache-Control: no-store`, so no CDN can store one
 user's data and serve it to another.
 
+## Known limitations
+
+- **Started events in the admin screen.** Admins may edit and add seats to an
+  event that has started (the API allows it), but the admin list only shows
+  upcoming events. A fix would be an admin-only list that includes started
+  events.
+- **Free hosting.** The Neon database scales to zero when idle, so the first
+  request after a quiet spell is slower.
+- **Session storage.** The login token is kept in `localStorage`, which any
+  script on the page can read. That makes preventing XSS essential: React
+  escapes output, and the API sends security headers.
+
 ## My AI Usage
 
 I built this project with **Claude Code** (Anthropic's coding agent) in VS Code.
@@ -228,8 +240,10 @@ every phase and approved every push. This section says plainly who did what.
 - Technical choices put to me as options: upgrading to Node 26 LTS for React
   Router 8, splitting phase 7, and deploying on Vercel with Neon, with the
   API on Vercel too.
-- Open item, pending on time: an admin view of events that have already
-  started. The API allows editing them, but the list shows only upcoming events.
+- Scope cut, decided near the deadline: no admin view of events that have
+  already started. The API allows editing them (`PUT` and add-seats), but
+  `GET /api/events` lists only upcoming events, so the admin screen cannot
+  reach them. See Known limitations.
 
 ### Where the process slipped, and how it was handled
 When the AI got ahead of the tests, it said so and fixed it forward. Each case
@@ -241,8 +255,8 @@ is recorded in its commit message:
   and a date format with an extra comma. These were corrected in the GREEN commit
   and explained there.
 
-By the numbers: 186 commits, of which 86 are `test:`, 79 are `feat:`/`fix:`
-and 11 are `refactor:`.
+By the numbers, at the time of writing: 195 commits, of which 86 are `test:`,
+82 are `feat:`/`fix:` and 11 are `refactor:`.
 
 ## AI session logs
 
