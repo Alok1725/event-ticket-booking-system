@@ -19,7 +19,12 @@ export interface HttpOptions {
 
 export type Http = <T>(method: string, path: string, body?: unknown) => Promise<T>;
 
-export function createHttp({ getToken, onUnauthorized, fetchFn }: HttpOptions): Http {
+export function createHttp({
+  getToken,
+  onUnauthorized,
+  // Wrapped, not passed as-is: browsers reject fetch called with another `this`.
+  fetchFn = (input, init) => fetch(input, init),
+}: HttpOptions): Http {
   return async <T>(method: string, path: string, body?: unknown): Promise<T> => {
     const headers = new Headers();
     const token = getToken();
@@ -32,8 +37,7 @@ export function createHttp({ getToken, onUnauthorized, fetchFn }: HttpOptions): 
 
     let response: Response;
     try {
-      // Stub until the default is implemented.
-      response = await (fetchFn ?? (() => Promise.reject(new Error('not implemented'))))(path, {
+      response = await fetchFn(path, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
