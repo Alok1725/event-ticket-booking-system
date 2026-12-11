@@ -121,6 +121,32 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await seatsLeft()).toBe(10);
   });
 
+  it.each([
+    ['exactly when the event starts', '2030-06-01T10:00:00Z'],
+    ['after the event has started', '2030-06-01T12:00:00Z'],
+  ])('responds 409 EVENT_STARTED when cancelling %s, keeping the booking', async (_case, now) => {
+    const bookingId = await bookTickets(3);
+    clock.set(now);
+
+    const response = await cancel(bookingId);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('EVENT_STARTED');
+    expect(await seatsLeft()).toBe(7);
+    const { rows } = await pool.query('SELECT status FROM bookings WHERE id = $1', [bookingId]);
+    expect(rows[0].status).toBe('confirmed');
+  });
+
+  it('still says BOOKING_ALREADY_CANCELLED once the event has started', async () => {
+    const bookingId = await bookTickets(3);
+    await cancel(bookingId);
+    clock.set('2030-06-01T12:00:00Z');
+
+    const response = await cancel(bookingId);
+
+    expect(response.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
+  });
+
   it('responds 404 BOOKING_NOT_FOUND for a booking that does not exist', async () => {
     const response = await cancel(randomUUID());
 
