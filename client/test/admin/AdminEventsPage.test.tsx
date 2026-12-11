@@ -167,6 +167,20 @@ describe('AdminEventsPage', () => {
     expect(await within(row).findByText('seats: must be at most 100000')).toBeInTheDocument();
   });
 
+  it('refuses a blank number of seats to add', async () => {
+    const addSeats = vi.fn();
+    renderPage({ addSeats });
+    const row = await openRow('Rock Night');
+
+    await userEvent.click(within(row).getByRole('button', { name: 'Add seats' }));
+    await userEvent.click(within(row).getByRole('button', { name: 'Add' }));
+
+    expect(within(row).getByRole('alert')).toHaveTextContent(
+      'Enter a whole number of seats, 1 or more.',
+    );
+    expect(addSeats).not.toHaveBeenCalled();
+  });
+
   it('closes the add-seats form on Cancel', async () => {
     renderPage();
     const row = await openRow('Rock Night');
