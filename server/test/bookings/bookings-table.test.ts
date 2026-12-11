@@ -96,7 +96,7 @@ describe('bookings table', () => {
     await insertBooking({ status: 'cancelled', cancelled_at: '2030-01-01T00:00:00Z' });
 
     await expect(pool.query('DELETE FROM events WHERE id = $1', [eventId])).rejects.toMatchObject({
-      code: '23503',
+      code: '23001', // restrict_violation, raised by ON DELETE RESTRICT
       constraint: 'bookings_event_id_fkey',
     });
   });
