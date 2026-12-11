@@ -65,4 +65,16 @@ describe('migrate', () => {
     expect(await columnsOf('probe')).toEqual(['id', 'label']);
     expect(await recordedMigrations()).toEqual(['001_create_probe.sql', '002_add_label.sql']);
   });
+
+  it('skips migrations that were already applied and applies only new ones', async () => {
+    await writeMigration('001_create_probe.sql', 'CREATE TABLE probe (id integer);');
+    await migrate(pool, migrationsDir);
+
+    // Re-running 001 would fail with "relation probe already exists".
+    expect(await migrate(pool, migrationsDir)).toEqual([]);
+
+    await writeMigration('002_add_label.sql', 'ALTER TABLE probe ADD COLUMN label text;');
+    expect(await migrate(pool, migrationsDir)).toEqual(['002_add_label.sql']);
+    expect(await recordedMigrations()).toEqual(['001_create_probe.sql', '002_add_label.sql']);
+  });
 });
