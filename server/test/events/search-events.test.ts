@@ -288,4 +288,21 @@ describe('GET /api/events/search', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(response.body.error.message).toContain('city');
   });
+
+  // If a GET /:id route were ever registered before /search, "search" would be
+  // read as an event id and this would become 400 "id: must be a valid id".
+  it('is answered by search, never read as an event id, for users and admins', async () => {
+    const admin = await createUser(pool, 'admin');
+    await insertEvent(pool, { code: 'ROUTE', startsAt: '2030-02-01T10:00:00Z' });
+
+    for (const bearer of [user.bearer, admin.bearer]) {
+      const response = await request(buildTestApp(pool))
+        .get('/api/events/search')
+        .query({ name: 'route' })
+        .set('Authorization', bearer);
+
+      expect(response.status).toBe(200);
+      expect(response.body.events.map((event: { code: string }) => event.code)).toEqual(['ROUTE']);
+    }
+  });
 });
