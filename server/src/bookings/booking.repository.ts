@@ -8,7 +8,7 @@ export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient
 export type BookingResult = { booking: Booking } | { refused: BookingRefusal };
 
 /** Why the database refused a cancellation. */
-export type CancelRefusal = 'booking-not-found' | 'not-booking-owner';
+export type CancelRefusal = 'booking-not-found' | 'not-booking-owner' | 'already-cancelled';
 
 export type CancelResult = { booking: Booking } | { refused: CancelRefusal };
 
@@ -63,15 +63,17 @@ export class PgBookingRepository implements BookingRepository {
   cancel({ bookingId, userId }: CancelRequest, now: Date): Promise<CancelResult> {
     // The booking and the seat count change together or not at all.
     return inTransaction(this.pool, async (client) => {
+      // "Still confirmed" is part of the UPDATE, so of two parallel cancels
+      // the second waits for the row lock, re-checks, and matches nothing.
       const { rows } = await client.query<BookingRow>(
         `UPDATE bookings SET status = 'cancelled', cancelled_at = $3
-         WHERE id = $1 AND user_id = $2
+         WHERE id = $1 AND user_id = $2 AND status = 'confirmed'
          RETURNING ${BOOKING_COLUMNS}`,
         [bookingId, userId, now],
       );
       const row = rows[0];
       if (!row) {
-        return { refused: await whyCancelRefused(client, bookingId) };
+        return { refused: await whyCancelRefused(client, bookingId, userId) };
       }
       await client.query(
         `UPDATE events SET seats_available = seats_available + $2, updated_at = $3
@@ -102,7 +104,22 @@ async function whyRefused(
 }
 
 /** Runs only after the cancelling UPDATE matched nothing, to report why. */
-async function whyCancelRefused(client: pg.PoolClient, bookingId: string): Promise<CancelRefusal> {
-  const { rowCount } = await client.query('SELECT 1 FROM bookings WHERE id = $1', [bookingId]);
-  return rowCount === 0 ? 'booking-not-found' : 'not-booking-owner';
+async function whyCancelRefused(
+  client: pg.PoolClient,
+  bookingId: string,
+  userId: string,
+): Promise<CancelRefusal> {
+  const { rows } = await client.query<{ userId: string }>(
+    'SELECT user_id AS "userId" FROM bookings WHERE id = $1',
+    [bookingId],
+  );
+  const booking = rows[0];
+  if (!booking) {
+    return 'booking-not-found';
+  }
+  // Ownership first: someone else learns nothing about the booking's state.
+  if (booking.userId !== userId) {
+    return 'not-booking-owner';
+  }
+  return 'already-cancelled';
 }

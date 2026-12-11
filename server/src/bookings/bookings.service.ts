@@ -26,6 +26,8 @@ const cancelRefusalErrors: Record<CancelRefusal, () => DomainError> = {
   // admitting the booking exists reveals nothing useful.
   'not-booking-owner': () =>
     new ForbiddenError('NOT_BOOKING_OWNER', 'Only the person who made this booking can cancel it'),
+  'already-cancelled': () =>
+    new ConflictError('BOOKING_ALREADY_CANCELLED', 'This booking has already been cancelled'),
 };
 
 export class BookingsService {
