@@ -11,6 +11,12 @@ export interface Booking {
   cancelledAt: Date | null;
 }
 
+export interface CancelRequest {
+  bookingId: string;
+  /** The logged-in user; only the user who booked may cancel. */
+  userId: string;
+}
+
 export interface BookingRequest {
   userId: string;
   eventId: string;

@@ -16,6 +16,7 @@ export class BookingsController {
 
   cancel = async (req: Request, res: Response): Promise<void> => {
     const bookingId = parseIdParam(req.params);
-    res.json({ booking: await this.service.cancel(bookingId) });
+    const booking = await this.service.cancel({ bookingId, userId: currentUser(req).id });
+    res.json({ booking });
   };
 }

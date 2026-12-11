@@ -1,8 +1,13 @@
 import { eventNotFound } from '../events/event.js';
 import type { Clock } from '../shared/clock.js';
-import { ConflictError, NotFoundError, type DomainError } from '../shared/errors.js';
+import {
+  ConflictError,
+  ForbiddenError,
+  NotFoundError,
+  type DomainError,
+} from '../shared/errors.js';
 import type { BookingRefusal, BookingRepository, CancelRefusal } from './booking.repository.js';
-import type { Booking, BookingRequest } from './booking.js';
+import type { Booking, BookingRequest, CancelRequest } from './booking.js';
 
 const refusalErrors: Record<BookingRefusal, () => DomainError> = {
   'event-not-found': eventNotFound,
@@ -17,6 +22,10 @@ const refusalErrors: Record<BookingRefusal, () => DomainError> = {
 
 const cancelRefusalErrors: Record<CancelRefusal, () => DomainError> = {
   'booking-not-found': () => new NotFoundError('BOOKING_NOT_FOUND', 'Booking not found'),
+  // 403, not 404: the decision made at the start. Ids are random uuids, so
+  // admitting the booking exists reveals nothing useful.
+  'not-booking-owner': () =>
+    new ForbiddenError('NOT_BOOKING_OWNER', 'Only the person who made this booking can cancel it'),
 };
 
 export class BookingsService {
@@ -33,8 +42,8 @@ export class BookingsService {
     return result.booking;
   }
 
-  async cancel(bookingId: string): Promise<Booking> {
-    const result = await this.bookings.cancel(bookingId, this.clock.now());
+  async cancel(request: CancelRequest): Promise<Booking> {
+    const result = await this.bookings.cancel(request, this.clock.now());
     if ('refused' in result) {
       throw cancelRefusalErrors[result.refused]();
     }

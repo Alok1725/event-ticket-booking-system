@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { inTransaction } from '../shared/db/transaction.js';
-import type { Booking, BookingRequest } from './booking.js';
+import type { Booking, BookingRequest, CancelRequest } from './booking.js';
 
 /** Why the database refused a booking; the service turns each into an API error. */
 export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient-seats';
@@ -8,7 +8,7 @@ export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient
 export type BookingResult = { booking: Booking } | { refused: BookingRefusal };
 
 /** Why the database refused a cancellation. */
-export type CancelRefusal = 'booking-not-found';
+export type CancelRefusal = 'booking-not-found' | 'not-booking-owner';
 
 export type CancelResult = { booking: Booking } | { refused: CancelRefusal };
 
@@ -16,7 +16,7 @@ export interface BookingRepository {
   /** Takes the seats and records a confirmed booking, or says why it could not. */
   book(request: BookingRequest, now: Date): Promise<BookingResult>;
   /** Cancels a booking and gives its seats back, or says why it could not. */
-  cancel(bookingId: string, now: Date): Promise<CancelResult>;
+  cancel(request: CancelRequest, now: Date): Promise<CancelResult>;
 }
 
 const BOOKING_COLUMNS = `id, event_id AS "eventId", tickets, total_paise AS "totalPaise",
@@ -60,18 +60,18 @@ export class PgBookingRepository implements BookingRepository {
     });
   }
 
-  cancel(bookingId: string, now: Date): Promise<CancelResult> {
+  cancel({ bookingId, userId }: CancelRequest, now: Date): Promise<CancelResult> {
     // The booking and the seat count change together or not at all.
     return inTransaction(this.pool, async (client) => {
       const { rows } = await client.query<BookingRow>(
-        `UPDATE bookings SET status = 'cancelled', cancelled_at = $2
-         WHERE id = $1
+        `UPDATE bookings SET status = 'cancelled', cancelled_at = $3
+         WHERE id = $1 AND user_id = $2
          RETURNING ${BOOKING_COLUMNS}`,
-        [bookingId, now],
+        [bookingId, userId, now],
       );
       const row = rows[0];
       if (!row) {
-        return { refused: 'booking-not-found' };
+        return { refused: await whyCancelRefused(client, bookingId) };
       }
       await client.query(
         `UPDATE events SET seats_available = seats_available + $2, updated_at = $3
@@ -99,4 +99,10 @@ async function whyRefused(
   }
   // Checked before seats: a started event stays unbookable even if seats are added.
   return event.started ? 'event-started' : 'insufficient-seats';
+}
+
+/** Runs only after the cancelling UPDATE matched nothing, to report why. */
+async function whyCancelRefused(client: pg.PoolClient, bookingId: string): Promise<CancelRefusal> {
+  const { rowCount } = await client.query('SELECT 1 FROM bookings WHERE id = $1', [bookingId]);
+  return rowCount === 0 ? 'booking-not-found' : 'not-booking-owner';
 }
