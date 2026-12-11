@@ -13,11 +13,15 @@ export async function migrate(pool: pg.Pool, migrationsDir: string): Promise<str
   // then order the same way on every machine.
   const files = (await readdir(migrationsDir)).filter((file) => file.endsWith('.sql')).sort();
 
-  for (const file of files) {
+  const { rows } = await pool.query<{ name: string }>('SELECT name FROM schema_migrations');
+  const alreadyApplied = new Set(rows.map((row) => row.name));
+  const pending = files.filter((file) => !alreadyApplied.has(file));
+
+  for (const file of pending) {
     const sql = await readFile(path.join(migrationsDir, file), 'utf8');
     await pool.query(sql);
     await pool.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
   }
 
-  return files;
+  return pending;
 }
