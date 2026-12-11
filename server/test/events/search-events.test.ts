@@ -147,4 +147,24 @@ describe('GET /api/events/search', () => {
     // "category: ..." means the value was rejected, not the parameter itself.
     expect(response.body.error.message).toMatch(/^category: /);
   });
+
+  it('filters by start date range, including events exactly on either boundary', async () => {
+    await insertEvent(pool, { code: 'FEB1', startsAt: '2030-02-01T10:00:00Z' });
+    await insertEvent(pool, { code: 'FEB2', startsAt: '2030-02-02T10:00:00Z' });
+    await insertEvent(pool, { code: 'FEB3', startsAt: '2030-02-03T10:00:00Z' });
+    await insertEvent(pool, { code: 'FEB4', startsAt: '2030-02-04T10:00:00Z' });
+
+    expect(await search({ from: '2030-02-02T10:00:00Z', to: '2030-02-03T15:30:00+05:30' })).toEqual(
+      ['FEB2', 'FEB3'],
+    );
+    expect(await search({ from: '2030-02-03T10:00:00Z' })).toEqual(['FEB3', 'FEB4']);
+    expect(await search({ to: '2030-02-01T10:00:00Z' })).toEqual(['FEB1']);
+  });
+
+  it('never returns events that have started, even when from is in the past', async () => {
+    await insertEvent(pool, { code: 'PAST', startsAt: '2029-12-15T10:00:00Z' });
+    await insertEvent(pool, { code: 'NEXT', startsAt: '2030-01-10T10:00:00Z' });
+
+    expect(await search({ from: '2029-12-01T00:00:00Z' })).toEqual(['NEXT']);
+  });
 });
