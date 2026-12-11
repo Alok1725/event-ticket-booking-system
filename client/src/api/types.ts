@@ -64,3 +64,7 @@ export interface ListedBooking extends Booking {
 export type EventDetails = Omit<TicketEvent, 'id' | 'seatsAvailable'>;
 
 export type NewEvent = EventDetails & { seatsAvailable: number };
+
+// The API's limits, checked in forms too so mistakes show before sending.
+export const MAX_PRICE_PAISE = 100_000_000; // ₹10,00,000
+export const MAX_SEATS = 100_000;
