@@ -1,3 +1,5 @@
+import type pg from 'pg';
+
 /** A valid body for POST /api/events; spread and override fields per test. */
 export function newEventBody() {
   return {
@@ -9,4 +11,26 @@ export function newEventBody() {
     pricePaise: 150000,
     seatsAvailable: 100,
   };
+}
+
+export interface InsertedEvent {
+  id: string;
+  code: string;
+}
+
+/**
+ * Inserts an event straight into the database, bypassing the API's rules,
+ * so tests can set up states the API refuses to create (e.g. past events).
+ */
+export async function insertEvent(
+  pool: pg.Pool,
+  values: { code: string; startsAt: string; seatsAvailable?: number; pricePaise?: number },
+): Promise<InsertedEvent> {
+  const { rows } = await pool.query<InsertedEvent>(
+    `INSERT INTO events (code, name, venue, category, starts_at, price_paise, seats_available)
+     VALUES ($1, $1 || ' night', 'Arena', 'concert', $2, $3, $4)
+     RETURNING id, code`,
+    [values.code, values.startsAt, values.pricePaise ?? 50000, values.seatsAvailable ?? 10],
+  );
+  return rows[0] as InsertedEvent;
 }
