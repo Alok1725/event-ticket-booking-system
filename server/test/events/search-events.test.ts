@@ -120,4 +120,31 @@ describe('GET /api/events/search', () => {
     expect(await search({ venue: 'mumbai' })).toEqual(['MUM', 'NAVI']);
     expect(await search({ venue: 'Dome_' })).toEqual([]);
   });
+
+  it('filters by exact category', async () => {
+    await insertEvent(pool, { code: 'GIG', category: 'concert', startsAt: '2030-02-01T10:00:00Z' });
+    await insertEvent(pool, {
+      code: 'MATCH',
+      category: 'sports',
+      startsAt: '2030-02-02T10:00:00Z',
+    });
+    await insertEvent(pool, {
+      code: 'PLAY',
+      category: 'theatre',
+      startsAt: '2030-02-03T10:00:00Z',
+    });
+
+    expect(await search({ category: 'sports' })).toEqual(['MATCH']);
+  });
+
+  it('responds 400 VALIDATION_ERROR for a category that does not exist', async () => {
+    const response = await request(buildTestApp(pool))
+      .get('/api/events/search')
+      .query({ category: 'opera' })
+      .set('Authorization', user.bearer);
+
+    expect(response.status).toBe(400);
+    // "category: ..." means the value was rejected, not the parameter itself.
+    expect(response.body.error.message).toMatch(/^category: /);
+  });
 });
