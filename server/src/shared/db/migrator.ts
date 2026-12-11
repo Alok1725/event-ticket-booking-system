@@ -37,8 +37,8 @@ async function applyInTransaction(pool: pg.Pool, file: string, sql: string): Pro
     await client.query('COMMIT');
   } catch (error) {
     await client.query('ROLLBACK');
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new Error(`Migration ${file} failed: ${reason}`, { cause: error });
+    // The database's own error travels as `cause`; Node prints it in full.
+    throw new Error(`Migration ${file} failed`, { cause: error });
   } finally {
     client.release();
   }
