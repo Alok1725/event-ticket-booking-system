@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ValidationError } from '../shared/errors.js';
 import { parse } from '../shared/validate.js';
-import { CATEGORIES, type EventDetails } from './event.js';
+import { CATEGORIES, type EventDetails, type EventSearch } from './event.js';
 
 // Upper bounds keep values far inside PostgreSQL's 32-bit integer range.
 export const MAX_PRICE_PAISE = 100_000_000; // ₹10,00,000
@@ -73,7 +73,7 @@ const pricePaiseParam = z
   .transform(Number)
   .pipe(z.number().max(MAX_PRICE_PAISE));
 
-export const searchEventsSchema = z
+const searchEventsSchema = z
   .strictObject({
     name: z.string().optional(),
     venue: z.string().optional(),
@@ -94,3 +94,14 @@ export const searchEventsSchema = z
       minPrice === undefined || maxPrice === undefined || maxPrice >= minPrice,
     { path: ['maxPrice'], error: 'must not be below minPrice' },
   );
+
+/**
+ * A search form sends its empty boxes too (?category=&minPrice=). A blank
+ * value means "no filter", so it is dropped before validation.
+ */
+export function parseEventSearch(query: Record<string, unknown>): EventSearch {
+  const given = Object.entries(query).filter(
+    ([, value]) => typeof value !== 'string' || value.trim() !== '',
+  );
+  return parse(searchEventsSchema, Object.fromEntries(given));
+}

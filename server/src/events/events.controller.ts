@@ -4,7 +4,7 @@ import {
   addSeatsSchema,
   createEventSchema,
   parseEventUpdate,
-  searchEventsSchema,
+  parseEventSearch,
 } from './events.schemas.js';
 import type { EventsService } from './events.service.js';
 
@@ -34,7 +34,7 @@ export class EventsController {
   };
 
   search = async (req: Request, res: Response): Promise<void> => {
-    res.json({ events: await this.service.search(parse(searchEventsSchema, req.query)) });
+    res.json({ events: await this.service.search(parseEventSearch(req.query)) });
   };
 
   list = async (_req: Request, res: Response): Promise<void> => {
