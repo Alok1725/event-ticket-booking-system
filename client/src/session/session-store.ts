@@ -1,12 +1,14 @@
 import type { Session } from '../api/types';
 
+// Function properties, not methods: they never use `this`, so they are safe
+// to pass around on their own (as useSyncExternalStore does).
 export interface SessionStore {
   /** The current session; the same object until it changes. */
-  get(): Session | null;
-  set(session: Session): void;
-  clear(): void;
+  get: () => Session | null;
+  set: (session: Session) => void;
+  clear: () => void;
   /** Calls `listener` after every change; returns the unsubscribe function. */
-  subscribe(listener: () => void): () => void;
+  subscribe: (listener: () => void) => () => void;
 }
 
 export const SESSION_KEY = 'stubline.session';
