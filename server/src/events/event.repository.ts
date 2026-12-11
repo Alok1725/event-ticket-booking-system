@@ -1,6 +1,6 @@
 import type pg from 'pg';
 import { escapeLike } from '../shared/db/like.js';
-import { isUniqueViolation } from '../shared/db/pg-errors.js';
+import { isRestrictViolation, isUniqueViolation } from '../shared/db/pg-errors.js';
 import { ConflictError } from '../shared/errors.js';
 import type { EventDetails, EventSearch, NewEvent, TicketEvent } from './event.js';
 
@@ -123,8 +123,12 @@ export class PgEventRepository implements EventRepository {
   }
 
   async delete(id: string): Promise<boolean> {
-    const result = await this.pool.query('DELETE FROM events WHERE id = $1', [id]);
-    return result.rowCount === 1;
+    try {
+      const result = await this.pool.query('DELETE FROM events WHERE id = $1', [id]);
+      return result.rowCount === 1;
+    } catch (error) {
+      throw translateHasBookings(error);
+    }
   }
 
   async addSeats(id: string, seats: number, now: Date): Promise<TicketEvent | null> {
@@ -142,6 +146,14 @@ export class PgEventRepository implements EventRepository {
 
 function likeText(text: string | undefined): string | null {
   return text === undefined ? null : escapeLike(text);
+}
+
+// The foreign key, not a prior "any bookings?" SELECT, decides: a booking
+// made between such a check and the DELETE could otherwise be orphaned.
+function translateHasBookings(error: unknown): unknown {
+  return isRestrictViolation(error, 'bookings_event_id_fkey')
+    ? new ConflictError('EVENT_HAS_BOOKINGS', 'This event has bookings and cannot be deleted')
+    : error;
 }
 
 // The unique constraint, not a prior SELECT, decides: it cannot be raced.
