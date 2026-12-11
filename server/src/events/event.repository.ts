@@ -1,4 +1,5 @@
 import type pg from 'pg';
+import { escapeLike } from '../shared/db/like.js';
 import { isUniqueViolation } from '../shared/db/pg-errors.js';
 import { ConflictError } from '../shared/errors.js';
 import type { EventDetails, EventSearch, NewEvent, TicketEvent } from './event.js';
@@ -64,9 +65,9 @@ export class PgEventRepository implements EventRepository {
     const { rows } = await this.pool.query<TicketEvent>(
       `SELECT ${EVENT_COLUMNS} FROM events
        WHERE starts_at > $1
-         AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')
+         AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%' ESCAPE '\\')
        ORDER BY starts_at, code`,
-      [now, filters.name],
+      [now, likeText(filters.name)],
     );
     return rows;
   }
@@ -122,6 +123,10 @@ export class PgEventRepository implements EventRepository {
     );
     return rows[0] ?? null;
   }
+}
+
+function likeText(text: string | undefined): string | null {
+  return text === undefined ? null : escapeLike(text);
 }
 
 // The unique constraint, not a prior SELECT, decides: it cannot be raced.
