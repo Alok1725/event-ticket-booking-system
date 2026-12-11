@@ -2,7 +2,7 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { authenticate } from '../../src/auth/authenticate.js';
+import { authenticate, currentUser } from '../../src/auth/authenticate.js';
 import { JwtTokenService } from '../../src/auth/token-service.js';
 import { errorHandler } from '../../src/shared/error-handler.js';
 import { TEST_AUTH_SETTINGS } from '../setup/app.js';
@@ -74,5 +74,31 @@ describe('authenticate middleware', () => {
     expect(response.body).toEqual({
       error: { code: 'UNAUTHENTICATED', message: 'Missing or invalid authentication token' },
     });
+  });
+});
+
+describe('currentUser', () => {
+  function appWith(...guards: express.RequestHandler[]) {
+    const app = express();
+    app.get('/me', ...guards, (req, res) => {
+      res.json(currentUser(req));
+    });
+    app.use(errorHandler);
+    return app;
+  }
+
+  it('returns the user that authenticate() set on the request', async () => {
+    const response = await request(appWith(authenticate(tokens)))
+      .get('/me')
+      .set('Authorization', `Bearer ${tokens.issue({ id: USER_ID, role: 'user' })}`);
+
+    expect(response.body).toEqual({ id: USER_ID, role: 'user' });
+  });
+
+  it('fails closed with 401 when authenticate() is missing in front of the handler', async () => {
+    const response = await request(appWith()).get('/me');
+
+    expect(response.status).toBe(401);
+    expect(response.body.error.code).toBe('UNAUTHENTICATED');
   });
 });

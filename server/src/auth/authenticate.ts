@@ -1,4 +1,4 @@
-import type { RequestHandler } from 'express';
+import type { Request, RequestHandler } from 'express';
 import { UnauthenticatedError } from '../shared/errors.js';
 import type { TokenService } from './token-service.js';
 import type { AuthenticatedUser } from './user.js';
@@ -27,4 +27,8 @@ export function authenticate(tokens: TokenService): RequestHandler {
     req.user = user;
     next();
   };
+}
+
+export function currentUser(_req: Request): AuthenticatedUser {
+  throw new Error('not implemented');
 }
