@@ -89,6 +89,35 @@ describe('POST /api/events/:id/book', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it.each([
+    ['zero', { tickets: 0 }],
+    ['negative', { tickets: -2 }],
+    ['a decimal', { tickets: 1.5 }],
+    ['a numeric string', { tickets: '2' }],
+    ['null', { tickets: null }],
+    ['missing', {}],
+    ['above the most seats an event can have', { tickets: 100_001 }],
+  ])(
+    'responds 400 VALIDATION_ERROR when tickets is %s, and takes no seats',
+    async (_case, body) => {
+      const response = await book(event.id, body);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.message).toMatch(/^tickets: /);
+      expect(await seatsLeft()).toBe(10);
+      expect((await pool.query('SELECT 1 FROM bookings')).rowCount).toBe(0);
+    },
+  );
+
+  it('responds 400 VALIDATION_ERROR for an unknown field, and takes no seats', async () => {
+    const response = await book(event.id, { tickets: 1, totalPaise: 1 });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(await seatsLeft()).toBe(10);
+  });
+
   it('responds 401 without a token and takes no seats', async () => {
     const response = await request(buildTestApp(pool))
       .post(`/api/events/${event.id}/book`)
