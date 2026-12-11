@@ -24,6 +24,7 @@ describe('EventsService.update', () => {
       listUpcoming: vi.fn(),
       findById: vi.fn(() => Promise.resolve(existing)),
       update: vi.fn(() => Promise.resolve(null)),
+      delete: vi.fn(),
     };
     const service = new EventsService(events, new TestClock(new Date('2030-01-01T00:00:00Z')));
     const { id: _id, seatsAvailable: _seats, ...details } = existing;

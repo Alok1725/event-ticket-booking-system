@@ -36,6 +36,12 @@ export class EventsService {
     return updated;
   }
 
+  async delete(id: string): Promise<void> {
+    if (!(await this.events.delete(id))) {
+      throw eventNotFound();
+    }
+  }
+
   // "Started" means startsAt <= now: the same boundary booking will use.
   private assertStartsInFuture(startsAt: Date): void {
     if (startsAt.getTime() <= this.clock.now().getTime()) {

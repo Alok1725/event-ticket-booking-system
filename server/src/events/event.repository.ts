@@ -14,6 +14,8 @@ export interface EventRepository {
   findById(id: string): Promise<TicketEvent | null>;
   /** Replaces the editable details; null when no event has this id. */
   update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null>;
+  /** True if an event was deleted, false if none had this id. */
+  delete(id: string): Promise<boolean>;
 }
 
 export class PgEventRepository implements EventRepository {
@@ -85,6 +87,11 @@ export class PgEventRepository implements EventRepository {
     } catch (error) {
       throw translateCodeConflict(error, details.code);
     }
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const result = await this.pool.query('DELETE FROM events WHERE id = $1', [id]);
+    return result.rowCount === 1;
   }
 }
 
