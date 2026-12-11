@@ -209,7 +209,10 @@ function BookingRow({
 
       {booking.canCancel && asking && (
         <div className="mt-4 flex flex-wrap items-center gap-3 rounded-xl bg-paper-deep/70 p-3">
-          <p className="font-medium text-ink">Cancel these {plural(booking.tickets, 'ticket')}?</p>
+          <p className="font-medium text-ink">
+            Cancel{' '}
+            {booking.tickets === 1 ? 'this ticket' : `these ${plural(booking.tickets, 'ticket')}`}?
+          </p>
           <button
             type="button"
             disabled={busy}
