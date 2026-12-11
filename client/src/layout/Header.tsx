@@ -31,6 +31,11 @@ export function Header() {
             <NavLink to="/bookings" className={navLinkClass}>
               My bookings
             </NavLink>
+            {session.user.role === 'admin' && (
+              <NavLink to="/admin" className={navLinkClass}>
+                Manage events
+              </NavLink>
+            )}
             <span className="px-2 text-sm text-ink-soft">{session.user.name}</span>
             <button
               type="button"
