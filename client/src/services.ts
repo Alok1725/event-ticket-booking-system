@@ -1,6 +1,5 @@
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useContext } from 'react';
 import type { ApiClient } from './api/client';
-import type { Session } from './api/types';
 import type { SessionStore } from './session/session-store';
 
 /** What the app needs from outside; tests provide fakes. */
@@ -17,10 +16,4 @@ export function useServices(): Services {
     throw new Error('useServices must be used inside <ServicesContext.Provider>');
   }
   return services;
-}
-
-/** The current session; re-renders the caller whenever it changes. */
-export function useSession(): Session | null {
-  const { sessionStore } = useServices();
-  return useSyncExternalStore(sessionStore.subscribe, sessionStore.get);
 }
