@@ -116,4 +116,22 @@ describe('PUT /api/events/:id', () => {
     expect(response.status).toBe(400);
     expect(response.body.error.message).toContain('name');
   });
+
+  it("responds 409 EVENT_CODE_TAKEN when changing to another event's code", async () => {
+    await insertEvent(pool, { code: 'JAZZ-26', startsAt: '2030-08-01T14:00:00Z' });
+
+    const response = await updateEvent(event.id, { ...newDetails, code: 'jazz-26' });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: { code: 'EVENT_CODE_TAKEN', message: 'Event code JAZZ-26 is already in use' },
+    });
+  });
+
+  it('allows keeping the event its own code', async () => {
+    const response = await updateEvent(event.id, { ...newDetails, code: 'ROCK-26' });
+
+    expect(response.status).toBe(200);
+    expect(response.body.event.code).toBe('ROCK-26');
+  });
 });
