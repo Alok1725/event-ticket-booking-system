@@ -207,4 +207,25 @@ describe('GET /api/events/search', () => {
       }),
     ).toEqual(['MATCH']);
   });
+
+  it.each([
+    ['from', 'tomorrow'],
+    ['from', '2030-02-01T10:00:00'], // no offset, so not an exact moment
+    ['to', '2030-02-31T10:00:00Z'],
+    ['minPrice', '-1'],
+    ['minPrice', '1.5'],
+    ['minPrice', 'abc'],
+    ['minPrice', '1e5'],
+    ['maxPrice', '-500'],
+    ['maxPrice', '100000001'], // above the highest price an event can have
+  ])('responds 400 VALIDATION_ERROR when %s is %j', async (param, value) => {
+    const response = await request(buildTestApp(pool))
+      .get('/api/events/search')
+      .query({ [param]: value })
+      .set('Authorization', user.bearer);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.message).toMatch(new RegExp(`^${param}: `));
+  });
 });
