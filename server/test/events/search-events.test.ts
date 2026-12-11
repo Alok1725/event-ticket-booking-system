@@ -178,4 +178,33 @@ describe('GET /api/events/search', () => {
     expect(await search({ minPrice: '100000' })).toEqual(['MID', 'DEAR']);
     expect(await search({ maxPrice: '0' })).toEqual(['FREE']);
   });
+
+  it('combines filters with AND: an event must match every one given', async () => {
+    const match = {
+      name: 'Rock Night',
+      venue: 'Arena, Pune',
+      category: 'concert',
+      pricePaise: 50000,
+      startsAt: '2030-02-10T10:00:00Z',
+    } as const;
+    await insertEvent(pool, { ...match, code: 'MATCH' });
+    // Each of these differs from MATCH in exactly one filtered field.
+    await insertEvent(pool, { ...match, code: 'NAME', name: 'Jazz Night' });
+    await insertEvent(pool, { ...match, code: 'VENUE', venue: 'Arena, Goa' });
+    await insertEvent(pool, { ...match, code: 'CAT', category: 'theatre' });
+    await insertEvent(pool, { ...match, code: 'PRICE', pricePaise: 90000 });
+    await insertEvent(pool, { ...match, code: 'DATE', startsAt: '2030-03-10T10:00:00Z' });
+
+    expect(
+      await search({
+        name: 'rock',
+        venue: 'pune',
+        category: 'concert',
+        from: '2030-02-01T00:00:00Z',
+        to: '2030-02-28T00:00:00Z',
+        minPrice: '10000',
+        maxPrice: '60000',
+      }),
+    ).toEqual(['MATCH']);
+  });
 });
