@@ -24,13 +24,29 @@ export interface InsertedEvent {
  */
 export async function insertEvent(
   pool: pg.Pool,
-  values: { code: string; startsAt: string; seatsAvailable?: number; pricePaise?: number },
+  values: {
+    code: string;
+    startsAt: string;
+    seatsAvailable?: number;
+    pricePaise?: number;
+    name?: string;
+    venue?: string;
+    category?: string;
+  },
 ): Promise<InsertedEvent> {
   const { rows } = await pool.query<InsertedEvent>(
     `INSERT INTO events (code, name, venue, category, starts_at, price_paise, seats_available)
-     VALUES ($1, $1 || ' night', 'Arena', 'concert', $2, $3, $4)
+     VALUES ($1, $2, $3, $4, $5, $6, $7)
      RETURNING id, code`,
-    [values.code, values.startsAt, values.pricePaise ?? 50000, values.seatsAvailable ?? 10],
+    [
+      values.code,
+      values.name ?? `${values.code} night`,
+      values.venue ?? 'Arena',
+      values.category ?? 'concert',
+      values.startsAt,
+      values.pricePaise ?? 50000,
+      values.seatsAvailable ?? 10,
+    ],
   );
   return rows[0] as InsertedEvent;
 }

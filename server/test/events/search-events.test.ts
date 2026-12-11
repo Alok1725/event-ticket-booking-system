@@ -1,0 +1,46 @@
+import type pg from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { buildTestApp } from '../setup/app.js';
+import { createTestPool, resetDatabase } from '../setup/database.js';
+import { insertEvent } from '../setup/events.js';
+import { createUser, type TestUser } from '../setup/users.js';
+
+// The test clock says it is 2030-01-01T00:00:00Z.
+describe('GET /api/events/search', () => {
+  let pool: pg.Pool;
+  let user: TestUser;
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+  beforeEach(async () => {
+    await resetDatabase(pool);
+    user = await createUser(pool, 'user');
+  });
+
+  async function search(query: Record<string, string> = {}): Promise<string[]> {
+    const response = await request(buildTestApp(pool))
+      .get('/api/events/search')
+      .query(query)
+      .set('Authorization', user.bearer);
+    expect(response.status).toBe(200);
+    return response.body.events.map((event: { code: string }) => event.code);
+  }
+
+  it('with no filters, returns every upcoming event soonest first, like the list', async () => {
+    await insertEvent(pool, { code: 'LATER', startsAt: '2030-03-01T10:00:00Z' });
+    await insertEvent(pool, { code: 'PAST', startsAt: '2029-12-01T10:00:00Z' });
+    await insertEvent(pool, { code: 'SOON', startsAt: '2030-01-05T10:00:00Z' });
+
+    expect(await search()).toEqual(['SOON', 'LATER']);
+  });
+
+  it('responds 401 without a token', async () => {
+    const response = await request(buildTestApp(pool)).get('/api/events/search');
+
+    expect(response.status).toBe(401);
+  });
+});
