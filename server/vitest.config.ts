@@ -1,4 +1,11 @@
+import { existsSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+
+// Locally, read TEST_DATABASE_URL etc. from .env; test workers inherit the
+// environment. In CI the variables are set by the workflow instead.
+if (existsSync('.env')) {
+  process.loadEnvFile('.env');
+}
 
 export default defineConfig({
   test: {
