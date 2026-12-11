@@ -58,4 +58,20 @@ describe('POST /api/auth/register', () => {
     expect(hash).toMatch(/^\$2[aby]\$/);
     expect(await bcrypt.compare(valid.password, hash)).toBe(true);
   });
+
+  it.each([
+    ['exactly', 'asha@example.com'],
+    ['except for letter case', 'ASHA@Example.com'],
+  ])('responds 409 EMAIL_TAKEN when the email matches an existing one %s', async (_case, email) => {
+    await register(valid);
+
+    const response = await register({ ...valid, name: 'Someone Else', email });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toEqual({
+      error: { code: 'EMAIL_TAKEN', message: 'An account with this email already exists' },
+    });
+    const { rows } = await pool.query<{ count: string }>('SELECT count(*) FROM users');
+    expect(Number(rows[0]?.count)).toBe(1);
+  });
 });
