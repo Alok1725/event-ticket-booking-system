@@ -11,6 +11,7 @@ export default defineConfig({
   test: {
     include: ['test/**/*.test.ts'],
     environment: 'node',
+    globalSetup: ['test/setup/global-setup.ts'],
     // Integration tests share one real test database and wipe it between tests,
     // so test files must not run at the same time.
     fileParallelism: false,
