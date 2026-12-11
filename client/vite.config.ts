@@ -11,6 +11,9 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // A fixed zone with an offset, so local-date conversions are tested the
+    // same way on every machine and in CI.
+    env: { TZ: 'Asia/Kolkata' },
     setupFiles: ['./test/setup.ts'],
     include: ['test/**/*.test.{ts,tsx}'],
     reporters: ['default', 'junit'],
