@@ -11,6 +11,7 @@ export interface EventRepository {
   create(event: NewEvent): Promise<TicketEvent>;
   /** Events starting strictly after `now`, soonest first. */
   listUpcoming(now: Date): Promise<TicketEvent[]>;
+  findById(id: string): Promise<TicketEvent | null>;
   /** Replaces the editable details; null when no event has this id. */
   update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null>;
 }
@@ -49,6 +50,14 @@ export class PgEventRepository implements EventRepository {
       [now],
     );
     return rows;
+  }
+
+  async findById(id: string): Promise<TicketEvent | null> {
+    const { rows } = await this.pool.query<TicketEvent>(
+      `SELECT ${EVENT_COLUMNS} FROM events WHERE id = $1`,
+      [id],
+    );
+    return rows[0] ?? null;
   }
 
   async update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null> {

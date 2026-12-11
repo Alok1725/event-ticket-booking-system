@@ -19,8 +19,18 @@ export class EventsService {
   }
 
   async update(id: string, details: EventDetails): Promise<TicketEvent> {
+    const current = await this.events.findById(id);
+    if (!current) {
+      throw eventNotFound();
+    }
+    // Admins may still edit an event that has started, but may not move its
+    // start to a time that has already passed.
+    if (details.startsAt.getTime() !== current.startsAt.getTime()) {
+      this.assertStartsInFuture(details.startsAt);
+    }
     const updated = await this.events.update(id, details, this.clock.now());
     if (!updated) {
+      // Deleted between the read above and this update.
       throw eventNotFound();
     }
     return updated;

@@ -32,3 +32,30 @@ describe('PgEventRepository.create', () => {
     await expect(attempt).rejects.not.toBeInstanceOf(ConflictError);
   });
 });
+
+describe('PgEventRepository.update', () => {
+  let pool: pg.Pool;
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it('returns null when no event has the id', async () => {
+    const updated = await new PgEventRepository(pool).update(
+      '00000000-0000-4000-8000-000000000000',
+      {
+        code: 'ROCK-26',
+        name: 'Rock Night',
+        venue: 'Arena',
+        category: 'concert',
+        startsAt: new Date('2030-06-01T14:00:00Z'),
+        pricePaise: 1000,
+      },
+      new Date('2030-01-01T00:00:00Z'),
+    );
+
+    expect(updated).toBeNull();
+  });
+});
