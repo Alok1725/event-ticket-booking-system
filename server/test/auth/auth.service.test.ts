@@ -11,6 +11,7 @@ function serviceWithNoUsers() {
   const users: UserRepository = {
     create: vi.fn(),
     findByEmail: vi.fn(() => Promise.resolve(null)),
+    upsertAdmin: vi.fn(),
   };
   const verify = vi.fn(() => Promise.resolve(false));
   const hasher: PasswordHasher = {

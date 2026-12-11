@@ -12,6 +12,8 @@ export interface NewUser {
 export interface UserRepository {
   create(user: NewUser): Promise<User>;
   findByEmail(email: string): Promise<UserWithPasswordHash | null>;
+  /** Creates the user as an admin, or makes the existing user with that email one. */
+  upsertAdmin(user: NewUser): Promise<User>;
 }
 
 export class PgUserRepository implements UserRepository {
@@ -43,5 +45,18 @@ export class PgUserRepository implements UserRepository {
       [email],
     );
     return rows[0] ?? null;
+  }
+
+  async upsertAdmin(user: NewUser): Promise<User> {
+    // One atomic statement: no "look up, then insert or update" race.
+    const { rows } = await this.pool.query<User>(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ($1, $2, $3, 'admin')
+       ON CONFLICT (email) DO UPDATE
+         SET name = EXCLUDED.name, password_hash = EXCLUDED.password_hash, role = 'admin'
+       RETURNING id, name, email, role`,
+      [user.name, user.email, user.passwordHash],
+    );
+    return rows[0] as User;
   }
 }
