@@ -260,4 +260,32 @@ describe('GET /api/events/search', () => {
       }),
     ).toEqual(['EXACT']);
   });
+
+  it('treats blank parameters as not given, as an empty search form sends them', async () => {
+    await insertEvent(pool, { code: 'ONE', startsAt: '2030-02-01T10:00:00Z' });
+    await insertEvent(pool, { code: 'TWO', startsAt: '2030-02-02T10:00:00Z' });
+
+    expect(
+      await search({
+        name: '',
+        venue: '   ',
+        category: '',
+        from: '',
+        to: ' ',
+        minPrice: '',
+        maxPrice: '',
+      }),
+    ).toEqual(['ONE', 'TWO']);
+  });
+
+  it('responds 400 VALIDATION_ERROR for an unknown parameter', async () => {
+    const response = await request(buildTestApp(pool))
+      .get('/api/events/search')
+      .query({ city: 'Pune' })
+      .set('Authorization', user.bearer);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.message).toContain('city');
+  });
 });
