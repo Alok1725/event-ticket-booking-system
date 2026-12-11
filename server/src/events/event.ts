@@ -22,6 +22,8 @@ export interface EventSearch {
   category?: Category | undefined;
   from?: Date | undefined;
   to?: Date | undefined;
+  minPrice?: number | undefined;
+  maxPrice?: number | undefined;
 }
 
 /** What PUT may change: everything except the id and the seat count. */

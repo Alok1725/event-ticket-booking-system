@@ -71,4 +71,7 @@ export const searchEventsSchema = z.strictObject({
   category: z.enum(CATEGORIES).optional(),
   from: isoInstant.optional(),
   to: isoInstant.optional(),
+  // Query string values are always text, so they are converted to numbers.
+  minPrice: z.coerce.number().optional(),
+  maxPrice: z.coerce.number().optional(),
 });

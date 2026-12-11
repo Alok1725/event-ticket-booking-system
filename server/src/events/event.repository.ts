@@ -70,6 +70,8 @@ export class PgEventRepository implements EventRepository {
          AND ($4::text IS NULL OR category = $4)
          AND ($5::timestamptz IS NULL OR starts_at >= $5)
          AND ($6::timestamptz IS NULL OR starts_at <= $6)
+         AND ($7::int IS NULL OR price_paise >= $7)
+         AND ($8::int IS NULL OR price_paise <= $8)
        ORDER BY starts_at, code`,
       [
         now,
@@ -78,6 +80,8 @@ export class PgEventRepository implements EventRepository {
         filters.category,
         filters.from,
         filters.to,
+        filters.minPrice,
+        filters.maxPrice,
       ],
     );
     return rows;
