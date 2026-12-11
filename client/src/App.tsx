@@ -1,8 +1,24 @@
-/** Placeholder shell; routes and pages arrive in the next commits. */
+import { Route, Routes } from 'react-router';
+import { LoginPage } from './auth/LoginPage';
+import { RegisterPage } from './auth/RegisterPage';
+import { PublicOnly, RequireAuth } from './auth/route-guards';
+import { EventsPage } from './events/EventsPage';
+import { Layout } from './layout/Layout';
+import { NotFoundPage } from './layout/NotFoundPage';
+
 export function App() {
   return (
-    <main className="mx-auto max-w-5xl p-6">
-      <h1 className="font-display text-4xl">Stubline</h1>
-    </main>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route element={<RequireAuth />}>
+          <Route index element={<EventsPage />} />
+        </Route>
+        <Route element={<PublicOnly />}>
+          <Route path="login" element={<LoginPage />} />
+          <Route path="register" element={<RegisterPage />} />
+        </Route>
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
   );
 }

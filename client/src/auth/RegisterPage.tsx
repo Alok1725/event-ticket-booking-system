@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { useState, type SubmitEvent } from 'react';
 import { errorMessage } from '../api/http';
 import { useServices } from '../services';
@@ -85,6 +86,15 @@ export function RegisterPage() {
           {busy ? 'Creating account…' : 'Create account'}
         </button>
       </form>
+      <p className="mt-6 text-center text-sm text-ink-soft">
+        Already have an account?{' '}
+        <Link
+          to="/login"
+          className="font-semibold text-stamp-deep underline underline-offset-2 hover:text-stamp"
+        >
+          Sign in instead
+        </Link>
+      </p>
     </div>
   );
 }
