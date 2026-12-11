@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { parse, parseIdParam } from '../shared/validate.js';
-import { createEventSchema, updateEventSchema } from './events.schemas.js';
+import { createEventSchema, parseEventUpdate } from './events.schemas.js';
 import type { EventsService } from './events.service.js';
 
 export class EventsController {
@@ -13,7 +13,7 @@ export class EventsController {
 
   update = async (req: Request, res: Response): Promise<void> => {
     const id = parseIdParam(req.params);
-    const event = await this.service.update(id, parse(updateEventSchema, req.body));
+    const event = await this.service.update(id, parseEventUpdate(req.body));
     res.json({ event });
   };
 

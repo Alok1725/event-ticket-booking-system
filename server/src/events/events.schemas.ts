@@ -1,5 +1,7 @@
 import { z } from 'zod';
-import { CATEGORIES } from './event.js';
+import { ValidationError } from '../shared/errors.js';
+import { parse } from '../shared/validate.js';
+import { CATEGORIES, type EventDetails } from './event.js';
 
 // Upper bounds keep values far inside PostgreSQL's 32-bit integer range.
 export const MAX_PRICE_PAISE = 100_000_000; // ₹10,00,000
@@ -27,7 +29,22 @@ export const eventDetailsShape = {
     .max(MAX_PRICE_PAISE, `must be at most ${String(MAX_PRICE_PAISE)}`),
 };
 
-export const updateEventSchema = z.strictObject(eventDetailsShape);
+const updateEventSchema = z.strictObject(eventDetailsShape);
+
+/**
+ * Parses a PUT body. Seats get their own error rather than the generic
+ * "unrecognized key": they change only through booking, cancelling and
+ * add-seats, and the message should say where to go instead.
+ */
+export function parseEventUpdate(body: unknown): EventDetails {
+  if (typeof body === 'object' && body !== null && 'seatsAvailable' in body) {
+    throw new ValidationError(
+      'seatsAvailable cannot be changed here; use POST /api/events/:id/add-seats',
+      'SEATS_NOT_EDITABLE',
+    );
+  }
+  return parse(updateEventSchema, body);
+}
 
 export const createEventSchema = z.strictObject({
   ...eventDetailsShape,
