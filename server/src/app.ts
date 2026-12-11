@@ -1,5 +1,6 @@
 import express, { type Express } from 'express';
 import { errorHandler } from './shared/error-handler.js';
+import { DomainError } from './shared/errors.js';
 
 export function createApp(): Express {
   const app = express();
@@ -10,10 +11,8 @@ export function createApp(): Express {
   });
 
   // Registered after every route, so it only runs when nothing else matched.
-  app.use((req, res) => {
-    res.status(404).json({
-      error: { code: 'ROUTE_NOT_FOUND', message: `Route ${req.method} ${req.path} not found` },
-    });
+  app.use((req, _res, next) => {
+    next(new DomainError(404, 'ROUTE_NOT_FOUND', `Route ${req.method} ${req.path} not found`));
   });
 
   app.use(errorHandler);
