@@ -98,6 +98,29 @@ describe('POST /api/bookings/:id/cancel', () => {
     },
   );
 
+  it('responds 409 BOOKING_ALREADY_CANCELLED to a second cancel, giving seats back only once', async () => {
+    const bookingId = await bookTickets(3);
+    await cancel(bookingId);
+
+    const response = await cancel(bookingId);
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('BOOKING_ALREADY_CANCELLED');
+    expect(await seatsLeft()).toBe(10);
+  });
+
+  it('gives seats back only once when the same booking is cancelled twice in parallel', async () => {
+    const bookingId = await bookTickets(3);
+
+    const responses = await Promise.all([cancel(bookingId), cancel(bookingId)]);
+
+    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
+    expect(responses.find((response) => response.status === 409)?.body.error.code).toBe(
+      'BOOKING_ALREADY_CANCELLED',
+    );
+    expect(await seatsLeft()).toBe(10);
+  });
+
   it('responds 404 BOOKING_NOT_FOUND for a booking that does not exist', async () => {
     const response = await cancel(randomUUID());
 
