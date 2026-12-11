@@ -3,7 +3,7 @@ import { inTransaction } from '../shared/db/transaction.js';
 import type { Booking, BookingRequest } from './booking.js';
 
 /** Why the database refused a booking; the service turns each into an API error. */
-export type BookingRefusal = 'event-not-found' | 'insufficient-seats';
+export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient-seats';
 
 export type BookingResult = { booking: Booking } | { refused: BookingRefusal };
 
@@ -35,13 +35,13 @@ export class PgBookingRepository implements BookingRepository {
       // as the previous booking left it, so the last seats cannot be sold twice.
       const { rows: events } = await client.query<{ pricePaise: number }>(
         `UPDATE events SET seats_available = seats_available - $2, updated_at = $3
-         WHERE id = $1 AND seats_available >= $2
+         WHERE id = $1 AND seats_available >= $2 AND starts_at > $3
          RETURNING price_paise AS "pricePaise"`,
         [eventId, tickets, now],
       );
       const event = events[0];
       if (!event) {
-        return { refused: await whyRefused(client, eventId) };
+        return { refused: await whyRefused(client, eventId, now) };
       }
       const { rows } = await client.query<BookingRow>(
         `INSERT INTO bookings (user_id, event_id, tickets, total_paise, booked_at)
@@ -55,7 +55,19 @@ export class PgBookingRepository implements BookingRepository {
 }
 
 /** Runs only after the conditional UPDATE matched nothing, to report why. */
-async function whyRefused(client: pg.PoolClient, eventId: string): Promise<BookingRefusal> {
-  const { rowCount } = await client.query('SELECT 1 FROM events WHERE id = $1', [eventId]);
-  return rowCount === 0 ? 'event-not-found' : 'insufficient-seats';
+async function whyRefused(
+  client: pg.PoolClient,
+  eventId: string,
+  now: Date,
+): Promise<BookingRefusal> {
+  const { rows } = await client.query<{ started: boolean }>(
+    'SELECT starts_at <= $2 AS started FROM events WHERE id = $1',
+    [eventId, now],
+  );
+  const event = rows[0];
+  if (!event) {
+    return 'event-not-found';
+  }
+  // Checked before seats: a started event stays unbookable even if seats are added.
+  return event.started ? 'event-started' : 'insufficient-seats';
 }

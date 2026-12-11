@@ -6,6 +6,11 @@ import type { Booking, BookingRequest } from './booking.js';
 
 const refusalErrors: Record<BookingRefusal, () => DomainError> = {
   'event-not-found': eventNotFound,
+  'event-started': () =>
+    new ConflictError(
+      'EVENT_STARTED',
+      'This event has already started and can no longer be booked',
+    ),
   'insufficient-seats': () =>
     new ConflictError('INSUFFICIENT_SEATS', 'Not enough seats are available for this booking'),
 };
