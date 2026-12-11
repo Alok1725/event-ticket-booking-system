@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 import { parse, parseIdParam } from '../shared/validate.js';
-import { createEventSchema, parseEventUpdate } from './events.schemas.js';
+import { addSeatsSchema, createEventSchema, parseEventUpdate } from './events.schemas.js';
 import type { EventsService } from './events.service.js';
 
 export class EventsController {
@@ -20,6 +20,12 @@ export class EventsController {
   delete = async (req: Request, res: Response): Promise<void> => {
     await this.service.delete(parseIdParam(req.params));
     res.status(204).end();
+  };
+
+  addSeats = async (req: Request, res: Response): Promise<void> => {
+    const id = parseIdParam(req.params);
+    const { seats } = parse(addSeatsSchema, req.body);
+    res.json({ event: await this.service.addSeats(id, seats) });
   };
 
   list = async (_req: Request, res: Response): Promise<void> => {

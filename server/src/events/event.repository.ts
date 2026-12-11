@@ -16,6 +16,8 @@ export interface EventRepository {
   update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null>;
   /** True if an event was deleted, false if none had this id. */
   delete(id: string): Promise<boolean>;
+  /** Adds seats atomically; null when no event has this id. */
+  addSeats(id: string, seats: number, now: Date): Promise<TicketEvent | null>;
 }
 
 export class PgEventRepository implements EventRepository {
@@ -92,6 +94,18 @@ export class PgEventRepository implements EventRepository {
   async delete(id: string): Promise<boolean> {
     const result = await this.pool.query('DELETE FROM events WHERE id = $1', [id]);
     return result.rowCount === 1;
+  }
+
+  async addSeats(id: string, seats: number, now: Date): Promise<TicketEvent | null> {
+    // The database adds to the current value in one step. Reading the count,
+    // adding in JavaScript and writing it back could lose a concurrent booking.
+    const { rows } = await this.pool.query<TicketEvent>(
+      `UPDATE events SET seats_available = seats_available + $2, updated_at = $3
+       WHERE id = $1
+       RETURNING ${EVENT_COLUMNS}`,
+      [id, seats, now],
+    );
+    return rows[0] ?? null;
   }
 }
 

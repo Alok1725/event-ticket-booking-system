@@ -54,3 +54,11 @@ export const createEventSchema = z.strictObject({
     .min(1, 'must be at least 1')
     .max(MAX_SEATS, `must be at most ${String(MAX_SEATS)}`),
 });
+
+export const addSeatsSchema = z.strictObject({
+  seats: z
+    .number()
+    .int('must be a whole number')
+    .min(1, 'must be at least 1')
+    .max(MAX_SEATS, `must be at most ${String(MAX_SEATS)}`),
+});
