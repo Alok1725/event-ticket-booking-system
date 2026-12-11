@@ -28,13 +28,15 @@ export interface TicketEvent {
   seatsAvailable: number;
 }
 
+export const FILTER_KEYS = [
+  'name',
+  'venue',
+  'category',
+  'from',
+  'to',
+  'minPrice',
+  'maxPrice',
+] as const;
+
 /** Search form values, as typed; blank means "no filter". */
-export interface EventFilters {
-  name?: string;
-  venue?: string;
-  category?: string;
-  from?: string;
-  to?: string;
-  minPrice?: string;
-  maxPrice?: string;
-}
+export type EventFilters = Partial<Record<(typeof FILTER_KEYS)[number], string>>;
