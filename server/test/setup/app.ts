@@ -1,5 +1,6 @@
 import type pg from 'pg';
 import { createApp, type AuthSettings } from '../../src/app.js';
+import { TEST_NOW, TestClock } from './clock.js';
 
 export const TEST_AUTH_SETTINGS: AuthSettings = {
   jwtSecret: 'test-only-secret-that-is-long-enough-for-hs256',
@@ -8,6 +9,6 @@ export const TEST_AUTH_SETTINGS: AuthSettings = {
   bcryptRounds: 4,
 };
 
-export function buildTestApp(pool: pg.Pool) {
-  return createApp({ pool, auth: TEST_AUTH_SETTINGS });
+export function buildTestApp(pool: pg.Pool, clock = new TestClock(new Date(TEST_NOW))) {
+  return createApp({ pool, auth: TEST_AUTH_SETTINGS, clock });
 }

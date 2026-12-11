@@ -11,6 +11,7 @@ import { EventsController } from './events/events.controller.js';
 import { eventsRoutes } from './events/events.routes.js';
 import { EventsService } from './events/events.service.js';
 import { errorHandler } from './shared/error-handler.js';
+import type { Clock } from './shared/clock.js';
 import { DomainError } from './shared/errors.js';
 
 export interface AuthSettings {
@@ -23,6 +24,7 @@ export interface AuthSettings {
 export interface AppDependencies {
   pool: pg.Pool;
   auth: AuthSettings;
+  clock: Clock;
 }
 
 export function createApp({ pool, auth }: AppDependencies): Express {
