@@ -53,4 +53,31 @@ describe('POST /api/auth/login', () => {
     expect(response.status).toBe(200);
     expect(response.body.user.id).toBe(userId);
   });
+
+  it('gives the same 401 INVALID_CREDENTIALS for a wrong password and an unknown email', async () => {
+    const wrongPassword = await login({ email: account.email, password: 'not-the-password' });
+    const unknownEmail = await login({ email: 'nobody@example.com', password: account.password });
+
+    const expected = {
+      error: { code: 'INVALID_CREDENTIALS', message: 'Email or password is incorrect' },
+    };
+    expect(wrongPassword.status).toBe(401);
+    expect(wrongPassword.body).toEqual(expected);
+    // Identical in every respect, so a caller cannot tell which accounts exist.
+    expect(unknownEmail.status).toBe(wrongPassword.status);
+    expect(unknownEmail.body).toEqual(wrongPassword.body);
+  });
+
+  it.each([
+    ['email is missing', { password: account.password }, 'email'],
+    ['email is blank', { email: '   ', password: account.password }, 'email'],
+    ['password is missing', { email: account.email }, 'password'],
+    ['password is empty', { email: account.email, password: '' }, 'password'],
+  ])('responds 400 VALIDATION_ERROR when %s', async (_case, body, field) => {
+    const response = await login(body);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('VALIDATION_ERROR');
+    expect(response.body.error.message).toContain(field);
+  });
 });
