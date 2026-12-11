@@ -73,12 +73,24 @@ const pricePaiseParam = z
   .transform(Number)
   .pipe(z.number().max(MAX_PRICE_PAISE));
 
-export const searchEventsSchema = z.strictObject({
-  name: z.string().optional(),
-  venue: z.string().optional(),
-  category: z.enum(CATEGORIES).optional(),
-  from: isoInstant.optional(),
-  to: isoInstant.optional(),
-  minPrice: pricePaiseParam.optional(),
-  maxPrice: pricePaiseParam.optional(),
-});
+export const searchEventsSchema = z
+  .strictObject({
+    name: z.string().optional(),
+    venue: z.string().optional(),
+    category: z.enum(CATEGORIES).optional(),
+    from: isoInstant.optional(),
+    to: isoInstant.optional(),
+    minPrice: pricePaiseParam.optional(),
+    maxPrice: pricePaiseParam.optional(),
+  })
+  // Both ends are inclusive, so equal ends are a valid (narrow) range.
+  // from/to are compared as instants, so their offsets do not matter.
+  .refine(({ from, to }) => !(from && to && to.getTime() < from.getTime()), {
+    path: ['to'],
+    error: 'must not be before from',
+  })
+  .refine(
+    ({ minPrice, maxPrice }) =>
+      minPrice === undefined || maxPrice === undefined || maxPrice >= minPrice,
+    { path: ['maxPrice'], error: 'must not be below minPrice' },
+  );
