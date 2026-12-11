@@ -218,7 +218,8 @@ every phase and approved every push. This section says plainly who did what.
   backdated.
 - **Traceable commits.** Each commit message says what the AI did ("AI wrote
   the tests; reviewed by me.") and carries a `Co-authored-by: Claude Code` trailer.
-- **Raw logs.** The full, unedited session logs are in `prompts/`.
+- **Raw logs.** The Claude Code session logs are in `prompts/`, unedited.
+  I copied them near the end, so the last few messages are not included.
 
 ### What the AI did
 - Wrote the code, tests, migrations, CI workflow, commit messages and this
@@ -229,8 +230,16 @@ every phase and approved every push. This section says plainly who did what.
   a few fixed entry paths.
 - Ran every test suite, lint, type check and build before each commit, and
   ran the phase demos.
+- Did the deployment work it could do from my machine:
+  - Linked my Neon project with the Neon CLI, ran the migrations and created
+    the admin there.
+  - When the first Vercel build failed, read Vercel's own builder code to find
+    the cause. Vercel's type-check resolves packages that ship both ESM and
+    CommonJS (such as helmet) the wrong way. The fix was a plain JavaScript
+    entry over our compiled output.
+  - Tested the deployed API and site end to end.
 
-### What I decided
+### What I decided and did
 - The working rules above, and the security rules: no secrets, `.env`,
   builds or coverage output in git.
 - Product rules the brief left open:
@@ -240,10 +249,13 @@ every phase and approved every push. This section says plainly who did what.
 - Technical choices put to me as options: upgrading to Node 26 LTS for React
   Router 8, splitting phase 7, and deploying on Vercel with Neon, with the
   API on Vercel too.
-- Scope cut, decided near the deadline: no admin view of events that have
-  already started. The API allows editing them (`PUT` and add-seats), but
-  `GET /api/events` lists only upcoming events, so the admin screen cannot
-  reach them. See Known limitations.
+- Created the Neon and Vercel accounts and projects, set the production
+  secrets in their dashboards and deployed. I also took the screenshots and
+  copied the session logs.
+- At the deadline I left one open item to the AI's judgement: an admin view
+  of events that have already started. It recorded it as a scope cut, not as
+  done. The API allows editing those events, but the admin list shows only
+  upcoming ones (see Known limitations).
 
 ### Where the process slipped, and how it was handled
 When the AI got ahead of the tests, it said so and fixed it forward. Each case
@@ -254,10 +266,18 @@ is recorded in its commit message:
 - **Wrong test expectations.** For example, the error code for a blocked delete,
   and a date format with an extra comma. These were corrected in the GREEN commit
   and explained there.
+- **Found only on the live site.** The scaffold's page title ("Ticket Stub")
+  was never renamed, and was caught only after deployment.
+- **An unmentioned change.** The commit fixing that title also carried a
+  README edit its message does not mention, because the AI's commit script
+  staged every change. The no-amend rule meant it was left as it was and
+  disclosed instead.
 
-By the numbers, at the time of writing: 195 commits, of which 86 are `test:`,
+By the numbers, at the time of writing: 197 commits, of which 86 are `test:`,
 82 are `feat:`/`fix:` and 11 are `refactor:`.
 
 ## AI session logs
 
-`prompts/` holds the raw, unedited session logs from building this project.
+`prompts/` holds the raw, unedited Claude Code session logs from building this
+project: the main session plus the logs of the helper agents it started.
+`.gitattributes` stores them as-is, with no line-ending conversion.
