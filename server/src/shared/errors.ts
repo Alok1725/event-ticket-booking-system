@@ -25,3 +25,9 @@ export class ConflictError extends DomainError {
     super(409, code, message);
   }
 }
+
+export class UnauthenticatedError extends DomainError {
+  constructor(code: string, message: string) {
+    super(401, code, message);
+  }
+}
