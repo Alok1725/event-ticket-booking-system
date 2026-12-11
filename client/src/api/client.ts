@@ -35,13 +35,25 @@ export function createApiClient(http: Http): ApiClient {
       const path = query ? `/api/events/search?${query}` : '/api/events/search';
       return (await http<{ events: TicketEvent[] }>('GET', path)).events;
     },
-    bookEvent: notYet,
-    myBookings: notYet,
-    cancelBooking: notYet,
-    createEvent: notYet,
-    updateEvent: notYet,
-    deleteEvent: notYet,
-    addSeats: notYet,
+    bookEvent: async (eventId, tickets) =>
+      (await http<{ booking: Booking }>('POST', `${eventPath(eventId)}/book`, { tickets })).booking,
+    myBookings: async () =>
+      (await http<{ bookings: ListedBooking[] }>('GET', '/api/bookings/me')).bookings,
+    cancelBooking: async (bookingId) =>
+      (
+        await http<{ booking: Booking }>(
+          'POST',
+          `/api/bookings/${encodeURIComponent(bookingId)}/cancel`,
+        )
+      ).booking,
+    createEvent: async (input) =>
+      (await http<{ event: TicketEvent }>('POST', '/api/events', input)).event,
+    updateEvent: async (eventId, details) =>
+      (await http<{ event: TicketEvent }>('PUT', eventPath(eventId), details)).event,
+    deleteEvent: (eventId) => http<undefined>('DELETE', eventPath(eventId)),
+    addSeats: async (eventId, seats) =>
+      (await http<{ event: TicketEvent }>('POST', `${eventPath(eventId)}/add-seats`, { seats }))
+        .event,
   };
 }
 
@@ -57,7 +69,7 @@ function searchQuery(filters: EventFilters): string {
   return params.toString();
 }
 
-// RED stub: the tests for these endpoints come first.
-function notYet(): Promise<never> {
-  return Promise.reject(new Error('not implemented'));
+/** Ids are escaped, so an odd id cannot reach a different endpoint. */
+function eventPath(eventId: string): string {
+  return `/api/events/${encodeURIComponent(eventId)}`;
 }
