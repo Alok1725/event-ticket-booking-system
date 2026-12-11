@@ -1,6 +1,12 @@
 import type pg from 'pg';
 import { inTransaction } from '../shared/db/transaction.js';
-import type { Booking, BookingRequest, CancelRequest } from './booking.js';
+import type {
+  Booking,
+  BookingRequest,
+  BookingWithEvent,
+  CancelRequest,
+  EventSummary,
+} from './booking.js';
 
 /** Why the database refused a booking; the service turns each into an API error. */
 export type BookingRefusal = 'event-not-found' | 'event-started' | 'insufficient-seats';
@@ -18,6 +24,8 @@ export interface BookingRepository {
   book(request: BookingRequest, now: Date): Promise<BookingResult>;
   /** Cancels a booking and gives its seats back, or says why it could not. */
   cancel(request: CancelRequest, now: Date): Promise<CancelResult>;
+  /** Every booking the user made, cancelled ones included, newest first. */
+  listForUser(userId: string): Promise<BookingWithEvent[]>;
 }
 
 // Prefixed with the table name so queries that also read events (which has
@@ -34,6 +42,14 @@ function toBooking(row: BookingRow): Booking {
   // inside the range a JavaScript number holds exactly (2^53).
   return { ...row, totalPaise: Number(row.totalPaise) };
 }
+
+type BookingWithEventRow = BookingRow & {
+  eventCode: string;
+  eventName: string;
+  eventVenue: string;
+  eventCategory: EventSummary['category'];
+  eventStartsAt: Date;
+};
 
 export class PgBookingRepository implements BookingRepository {
   constructor(private readonly pool: pg.Pool) {}
@@ -88,6 +104,31 @@ export class PgBookingRepository implements BookingRepository {
       );
       return { booking: toBooking(row) };
     });
+  }
+
+  async listForUser(userId: string): Promise<BookingWithEvent[]> {
+    const { rows } = await this.pool.query<BookingWithEventRow>(
+      `SELECT ${BOOKING_COLUMNS},
+         events.code AS "eventCode", events.name AS "eventName", events.venue AS "eventVenue",
+         events.category AS "eventCategory", events.starts_at AS "eventStartsAt"
+       FROM bookings JOIN events ON events.id = bookings.event_id
+       WHERE bookings.user_id = $1
+       ORDER BY bookings.booked_at DESC, bookings.id`,
+      [userId],
+    );
+    return rows.map(
+      ({ eventCode, eventName, eventVenue, eventCategory, eventStartsAt, ...booking }) => ({
+        ...toBooking(booking),
+        event: {
+          id: booking.eventId,
+          code: eventCode,
+          name: eventName,
+          venue: eventVenue,
+          category: eventCategory,
+          startsAt: eventStartsAt,
+        },
+      }),
+    );
   }
 }
 

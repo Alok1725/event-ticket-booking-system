@@ -1,3 +1,5 @@
+import type { TicketEvent } from '../events/event.js';
+
 export type BookingStatus = 'confirmed' | 'cancelled';
 
 export interface Booking {
@@ -21,4 +23,14 @@ export interface BookingRequest {
   userId: string;
   eventId: string;
   tickets: number;
+}
+
+/** What a booking list shows about its event. */
+export type EventSummary = Pick<
+  TicketEvent,
+  'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt'
+>;
+
+export interface BookingWithEvent extends Booking {
+  event: EventSummary;
 }

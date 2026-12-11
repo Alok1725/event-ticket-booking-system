@@ -10,6 +10,7 @@ export function bookingsRoutes(controller: BookingsController, tokens: TokenServ
   // answer 401 for every unknown /api path instead of 404.
   const loggedIn = authenticate(tokens);
   router.post('/events/:id/book', loggedIn, controller.book);
+  router.get('/bookings/me', loggedIn, controller.listMine);
   router.post('/bookings/:id/cancel', loggedIn, controller.cancel);
   return router;
 }

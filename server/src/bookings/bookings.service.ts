@@ -7,7 +7,9 @@ import {
   type DomainError,
 } from '../shared/errors.js';
 import type { BookingRefusal, BookingRepository, CancelRefusal } from './booking.repository.js';
-import type { Booking, BookingRequest, CancelRequest } from './booking.js';
+import type { Booking, BookingRequest, BookingWithEvent, CancelRequest } from './booking.js';
+
+export type ListedBooking = BookingWithEvent & { canCancel: boolean };
 
 const refusalErrors: Record<BookingRefusal, () => DomainError> = {
   'event-not-found': eventNotFound,
@@ -55,5 +57,16 @@ export class BookingsService {
       throw cancelRefusalErrors[result.refused]();
     }
     return result.booking;
+  }
+
+  async listForUser(userId: string): Promise<ListedBooking[]> {
+    const now = this.clock.now();
+    const bookings = await this.bookings.listForUser(userId);
+    // The same rule the cancelling UPDATE enforces, shown up front so the
+    // UI only offers Cancel where it will work.
+    return bookings.map((booking) => ({
+      ...booking,
+      canCancel: booking.status === 'confirmed' && booking.event.startsAt > now,
+    }));
   }
 }
