@@ -59,4 +59,44 @@ describe('GET /api/events/search', () => {
 
     expect(await search({ name: 'rock' })).toEqual(['ROCK', 'INDIE']);
   });
+
+  it.each([
+    [
+      '%',
+      '100%',
+      [
+        ['PCT', '100% Rock'],
+        ['WATTS', '1000 Watts'],
+      ],
+      ['PCT'],
+    ],
+    [
+      '_',
+      'k_F',
+      [
+        ['UNDER', 'Rock_Fest'],
+        ['ROCKY', 'RockyFest'],
+      ],
+      ['UNDER'],
+    ],
+    [
+      '\\',
+      'C\\D',
+      [
+        ['SLASH', 'AC\\DC Tribute'],
+        ['PLAIN', 'ACDC Tribute'],
+      ],
+      ['SLASH'],
+    ],
+  ])(
+    'treats %s in the search text literally, not as a wildcard',
+    async (_char, text, events, expected) => {
+      let day = 1;
+      for (const [code, name] of events as [string, string][]) {
+        await insertEvent(pool, { code, name, startsAt: `2030-02-0${String(day++)}T10:00:00Z` });
+      }
+
+      expect(await search({ name: text })).toEqual(expected);
+    },
+  );
 });
