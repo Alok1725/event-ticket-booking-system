@@ -82,6 +82,22 @@ describe('POST /api/bookings/:id/cancel', () => {
     expect(await seatsLeft()).toBe(10);
   });
 
+  it.each(['user', 'admin'] as const)(
+    'responds 403 NOT_BOOKING_OWNER when another %s tries to cancel, and keeps the booking',
+    async (role) => {
+      const bookingId = await bookTickets(3);
+      const someoneElse = await createUser(pool, role);
+
+      const response = await cancel(bookingId, someoneElse);
+
+      expect(response.status).toBe(403);
+      expect(response.body.error.code).toBe('NOT_BOOKING_OWNER');
+      expect(await seatsLeft()).toBe(7);
+      const { rows } = await pool.query('SELECT status FROM bookings WHERE id = $1', [bookingId]);
+      expect(rows[0].status).toBe('confirmed');
+    },
+  );
+
   it('responds 404 BOOKING_NOT_FOUND for a booking that does not exist', async () => {
     const response = await cancel(randomUUID());
 
