@@ -1,5 +1,11 @@
 import express, { type Express } from 'express';
 import type pg from 'pg';
+import { AuthController } from './auth/auth.controller.js';
+import { authRoutes } from './auth/auth.routes.js';
+import { AuthService } from './auth/auth.service.js';
+import { BcryptPasswordHasher } from './auth/password-hasher.js';
+import { JwtTokenService } from './auth/token-service.js';
+import { PgUserRepository } from './auth/user.repository.js';
 import { errorHandler } from './shared/error-handler.js';
 import { DomainError } from './shared/errors.js';
 
@@ -15,13 +21,21 @@ export interface AppDependencies {
   auth: AuthSettings;
 }
 
-export function createApp(_dependencies: AppDependencies): Express {
+export function createApp({ pool, auth }: AppDependencies): Express {
+  // Composition root: the one place that picks concrete implementations.
+  const authService = new AuthService(
+    new PgUserRepository(pool),
+    new BcryptPasswordHasher(auth.bcryptRounds),
+    new JwtTokenService(auth.jwtSecret, auth.tokenTtlSeconds),
+  );
+
   const app = express();
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+  app.use('/api/auth', authRoutes(new AuthController(authService)));
 
   // Registered after every route, so it only runs when nothing else matched.
   app.use((req, _res, next) => {
