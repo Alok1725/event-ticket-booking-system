@@ -30,6 +30,7 @@ export interface AppDependencies {
   pool: pg.Pool;
   auth: AuthSettings;
   clock: Clock;
+  clientOrigin?: string | undefined;
 }
 
 export function createApp({ pool, auth, clock }: AppDependencies): Express {

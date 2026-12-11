@@ -28,6 +28,16 @@ describe('loadConfig', () => {
     expect(config.auth.bcryptRounds).toBe(13);
   });
 
+  it('reads CLIENT_ORIGIN, the one browser origin allowed to call the API', () => {
+    expect(loadConfig({ ...required, CLIENT_ORIGIN: 'https://tickets.example.com' })).toMatchObject(
+      { clientOrigin: 'https://tickets.example.com' },
+    );
+  });
+
+  it('leaves clientOrigin unset when CLIENT_ORIGIN is not given', () => {
+    expect(loadConfig(required).clientOrigin).toBeUndefined();
+  });
+
   it('reports every missing variable at once', () => {
     expect(() => loadConfig({})).toThrow(/DATABASE_URL[\s\S]*JWT_SECRET/);
   });
@@ -38,6 +48,7 @@ describe('loadConfig', () => {
     ['PORT is not a number', { PORT: 'eighty' }, 'PORT'],
     ['BCRYPT_ROUNDS is below 10', { BCRYPT_ROUNDS: '4' }, 'BCRYPT_ROUNDS'],
     ['JWT_TTL_SECONDS is not a whole number', { JWT_TTL_SECONDS: '1.5' }, 'JWT_TTL_SECONDS'],
+    ['CLIENT_ORIGIN is not a URL', { CLIENT_ORIGIN: 'tickets.example.com' }, 'CLIENT_ORIGIN'],
   ])('rejects the configuration when %s', (_case, override, variable) => {
     expect(() => loadConfig({ ...required, ...override })).toThrow(variable);
   });

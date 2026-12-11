@@ -4,6 +4,7 @@ export interface Config {
   databaseUrl: string;
   port: number;
   auth: { jwtSecret: string; tokenTtlSeconds: number; bcryptRounds: number };
+  clientOrigin?: string | undefined;
 }
 
 // Environment variables are always strings; z.coerce turns numeric ones into numbers.
