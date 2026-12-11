@@ -170,4 +170,28 @@ describe('MyBookingsPage', () => {
     );
     expect(within(rock).getByText('Confirmed')).toBeInTheDocument();
   });
+
+  it('asks about "this ticket" when the booking has just one', async () => {
+    renderPage([jazzBooking]);
+
+    const jazz = await screen.findByRole('article', { name: 'Jazz Evening' });
+    await userEvent.click(within(jazz).getByRole('button', { name: 'Cancel booking' }));
+
+    expect(within(jazz).getByText('Cancel this ticket?')).toBeInTheDocument();
+  });
+
+  it('leaves the other bookings as they were after a cancel', async () => {
+    renderPage([rockBooking, jazzBooking], {
+      cancelBooking: vi.fn(() => Promise.resolve(aBooking({ id: 'b1', status: 'cancelled' }))),
+    });
+
+    const rock = await screen.findByRole('article', { name: 'Rock Night' });
+    await userEvent.click(within(rock).getByRole('button', { name: 'Cancel booking' }));
+    await userEvent.click(within(rock).getByRole('button', { name: 'Yes, cancel' }));
+    await within(rock).findByText('Cancelled');
+
+    const jazz = screen.getByRole('article', { name: 'Jazz Evening' });
+    expect(within(jazz).getByText('Confirmed')).toBeInTheDocument();
+    expect(within(jazz).getByRole('button', { name: 'Cancel booking' })).toBeInTheDocument();
+  });
 });
