@@ -68,8 +68,17 @@ export class PgEventRepository implements EventRepository {
          AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%' ESCAPE '\\')
          AND ($3::text IS NULL OR venue ILIKE '%' || $3 || '%' ESCAPE '\\')
          AND ($4::text IS NULL OR category = $4)
+         AND ($5::timestamptz IS NULL OR starts_at >= $5)
+         AND ($6::timestamptz IS NULL OR starts_at <= $6)
        ORDER BY starts_at, code`,
-      [now, likeText(filters.name), likeText(filters.venue), filters.category],
+      [
+        now,
+        likeText(filters.name),
+        likeText(filters.venue),
+        filters.category,
+        filters.from,
+        filters.to,
+      ],
     );
     return rows;
   }

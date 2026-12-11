@@ -20,6 +20,8 @@ export interface EventSearch {
   name?: string | undefined;
   venue?: string | undefined;
   category?: Category | undefined;
+  from?: Date | undefined;
+  to?: Date | undefined;
 }
 
 /** What PUT may change: everything except the id and the seat count. */

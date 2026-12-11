@@ -7,6 +7,11 @@ import { CATEGORIES, type EventDetails } from './event.js';
 export const MAX_PRICE_PAISE = 100_000_000; // ₹10,00,000
 export const MAX_SEATS = 100_000;
 
+// An offset is required: "19:30" alone would depend on the server's time zone.
+const isoInstant = z.iso
+  .datetime({ offset: true, error: 'must be an ISO 8601 date-time with a time zone offset' })
+  .transform((value) => new Date(value));
+
 /** Fields an admin can set when creating or (later) updating an event. */
 export const eventDetailsShape = {
   // Normalised so "rock-26" and "ROCK-26" are the same code.
@@ -18,10 +23,7 @@ export const eventDetailsShape = {
   name: z.string().trim().min(1, 'is required').max(200, 'must be at most 200 characters'),
   venue: z.string().trim().min(1, 'is required').max(200, 'must be at most 200 characters'),
   category: z.enum(CATEGORIES),
-  // An offset is required: "19:30" alone would depend on the server's time zone.
-  startsAt: z.iso
-    .datetime({ offset: true, error: 'must be an ISO 8601 date-time with a time zone offset' })
-    .transform((value) => new Date(value)),
+  startsAt: isoInstant,
   pricePaise: z
     .number()
     .int('must be a whole number of paise')
@@ -67,4 +69,6 @@ export const searchEventsSchema = z.strictObject({
   name: z.string().optional(),
   venue: z.string().optional(),
   category: z.enum(CATEGORIES).optional(),
+  from: isoInstant.optional(),
+  to: isoInstant.optional(),
 });
