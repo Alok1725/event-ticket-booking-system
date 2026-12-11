@@ -28,4 +28,15 @@ describe('security headers', () => {
     expect(response.status).toBe(404);
     expect(response.headers['x-content-type-options']).toBe('nosniff');
   });
+
+  // Responses can be per-user (GET /api/bookings/me), and a CDN in front of
+  // the API (such as a Vercel rewrite) must never serve one user's data to another.
+  it.each(['/api/health', '/api/events', '/api/no-such-route'])(
+    'tells every cache not to store %s',
+    async (path) => {
+      const response = await request(buildTestApp(pool)).get(path);
+
+      expect(response.headers['cache-control']).toBe('no-store');
+    },
+  );
 });
