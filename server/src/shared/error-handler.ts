@@ -9,8 +9,20 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
 
+  if (isMalformedJsonError(err)) {
+    res
+      .status(400)
+      .json({ error: { code: 'INVALID_JSON', message: 'Request body is not valid JSON' } });
+    return;
+  }
+
   // Anything else is a bug or an infrastructure failure: log the details for
   // us, but never send them to the client, where they could leak internals.
   console.error(err);
   res.status(500).json({ error: { code: 'INTERNAL_ERROR', message: 'Something went wrong' } });
 };
+
+// express.json() reports unparsable bodies as a SyntaxError tagged with this type.
+function isMalformedJsonError(err: unknown): boolean {
+  return err instanceof SyntaxError && 'type' in err && err.type === 'entity.parse.failed';
+}

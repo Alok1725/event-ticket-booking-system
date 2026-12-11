@@ -1,7 +1,9 @@
 import express, { type Express } from 'express';
+import { errorHandler } from './shared/error-handler.js';
 
 export function createApp(): Express {
   const app = express();
+  app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
@@ -13,6 +15,8 @@ export function createApp(): Express {
       error: { code: 'ROUTE_NOT_FOUND', message: `Route ${req.method} ${req.path} not found` },
     });
   });
+
+  app.use(errorHandler);
 
   return app;
 }
