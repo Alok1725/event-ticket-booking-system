@@ -1,12 +1,9 @@
 import { useId, type ReactNode } from 'react';
 import type { TicketEvent } from '../api/types';
-import { formatDateTime, formatPrice } from '../lib/format';
+import { formatDateTime, formatPrice, plural } from '../lib/format';
 
 function seatsLabel(seats: number): string {
-  if (seats === 0) {
-    return 'Sold out';
-  }
-  return seats === 1 ? '1 seat left' : `${String(seats)} seats left`;
+  return seats === 0 ? 'Sold out' : `${plural(seats, 'seat')} left`;
 }
 
 /** One event drawn as a ticket: details on the left, a perforated price stub on the right. */
