@@ -63,4 +63,26 @@ describe('POST /api/events', () => {
     expect(response.body.error.code).toBe('FORBIDDEN');
     expect(await eventCount()).toBe(0);
   });
+
+  it.each([
+    ['exactly', 'ROCK-26'],
+    ['except for letter case', 'rock-26'],
+  ])(
+    'responds 409 EVENT_CODE_TAKEN when the code matches an existing event %s',
+    async (_case, code) => {
+      const admin = await createUser(pool, 'admin');
+      await createEvent(newEventBody(), admin.bearer);
+
+      const response = await createEvent(
+        { ...newEventBody(), name: 'Another Night', code },
+        admin.bearer,
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body).toEqual({
+        error: { code: 'EVENT_CODE_TAKEN', message: 'Event code ROCK-26 is already in use' },
+      });
+      expect(await eventCount()).toBe(1);
+    },
+  );
 });
