@@ -19,3 +19,9 @@ export class ValidationError extends DomainError {
     super(400, 'VALIDATION_ERROR', message);
   }
 }
+
+export class ConflictError extends DomainError {
+  constructor(code: string, message: string) {
+    super(409, code, message);
+  }
+}
