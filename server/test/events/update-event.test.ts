@@ -2,6 +2,7 @@ import type pg from 'pg';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { buildTestApp } from '../setup/app.js';
+import { TestClock } from '../setup/clock.js';
 import { createTestPool, resetDatabase } from '../setup/database.js';
 import { insertEvent, type InsertedEvent } from '../setup/events.js';
 import { createUser, type TestUser } from '../setup/users.js';
@@ -133,5 +134,32 @@ describe('PUT /api/events/:id', () => {
 
     expect(response.status).toBe(200);
     expect(response.body.event.code).toBe('ROCK-26');
+  });
+
+  it('responds 400 EVENT_IN_PAST when moving the start into the past', async () => {
+    const response = await updateEvent(event.id, {
+      ...newDetails,
+      startsAt: '2029-12-01T10:00:00Z',
+    });
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.code).toBe('EVENT_IN_PAST');
+  });
+
+  it('still lets an admin edit an event that has started, if its start time is unchanged', async () => {
+    // The event started at 2030-06-01T14:00Z; it is now the next day.
+    const dayAfter = new TestClock(new Date('2030-06-02T00:00:00Z'));
+
+    const response = await request(buildTestApp(pool, dayAfter))
+      .put(`/api/events/${event.id}`)
+      .set('Authorization', admin.bearer)
+      .send({
+        ...newDetails,
+        startsAt: '2030-06-01T19:30:00+05:30',
+        name: 'Rock Night (fixed typo)',
+      });
+
+    expect(response.status).toBe(200);
+    expect(response.body.event.name).toBe('Rock Night (fixed typo)');
   });
 });
