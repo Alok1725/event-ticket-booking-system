@@ -1,0 +1,15 @@
+/**
+ * Base class for expected failures (bad input, missing record, conflict...).
+ * Each carries the HTTP status and a stable machine-readable code, so the
+ * central error handler can turn it into a response without knowing about it.
+ */
+export class DomainError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = new.target.name;
+  }
+}
