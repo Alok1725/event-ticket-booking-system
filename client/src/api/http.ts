@@ -14,7 +14,7 @@ export interface HttpOptions {
   getToken: () => string | null;
   /** Called on any 401, e.g. so an expired session logs out. */
   onUnauthorized?: () => void;
-  fetchFn: typeof fetch;
+  fetchFn?: typeof fetch;
 }
 
 export type Http = <T>(method: string, path: string, body?: unknown) => Promise<T>;
@@ -32,7 +32,8 @@ export function createHttp({ getToken, onUnauthorized, fetchFn }: HttpOptions): 
 
     let response: Response;
     try {
-      response = await fetchFn(path, {
+      // Stub until the default is implemented.
+      response = await (fetchFn ?? (() => Promise.reject(new Error('not implemented'))))(path, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),

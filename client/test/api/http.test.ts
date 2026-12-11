@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, createHttp } from '../../src/api/http';
 
 function jsonResponse(status: number, body: unknown): Response {
@@ -94,5 +94,20 @@ describe('createHttp', () => {
 
     await expect(http('GET', '/api/bookings/me')).rejects.toMatchObject({ status: 401 });
     expect(onUnauthorized).toHaveBeenCalledOnce();
+  });
+
+  describe('without an injected fetch', () => {
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    it("uses the browser's fetch", async () => {
+      const browserFetch = vi.fn<typeof fetch>(() => Promise.resolve(jsonResponse(200, { ok: 1 })));
+      vi.stubGlobal('fetch', browserFetch);
+      const http = createHttp({ getToken: () => null });
+
+      await expect(http('GET', '/api/health')).resolves.toEqual({ ok: 1 });
+      expect(browserFetch).toHaveBeenCalledOnce();
+    });
   });
 });
