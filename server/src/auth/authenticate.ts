@@ -29,6 +29,10 @@ export function authenticate(tokens: TokenService): RequestHandler {
   };
 }
 
-export function currentUser(_req: Request): AuthenticatedUser {
-  throw new Error('not implemented');
+/** The user set by authenticate(). Fails closed if authenticate() is not mounted. */
+export function currentUser(req: Request): AuthenticatedUser {
+  if (!req.user) {
+    throw invalidTokenError();
+  }
+  return req.user;
 }
