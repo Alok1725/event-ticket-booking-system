@@ -228,4 +228,36 @@ describe('GET /api/events/search', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(response.body.error.message).toMatch(new RegExp(`^${param}: `));
   });
+
+  it.each([
+    ['to', { from: '2030-02-02T00:00:00Z', to: '2030-02-01T23:59:59Z' }],
+    // Same instant written in two offsets: 05:29:59+05:30 is 23:59:59Z, one second before from.
+    ['to', { from: '2030-02-01T00:00:00Z', to: '2030-02-01T05:29:59+05:30' }],
+    ['maxPrice', { minPrice: '50001', maxPrice: '50000' }],
+  ])(
+    'responds 400 VALIDATION_ERROR when the range ends before it starts (%s)',
+    async (param, query) => {
+      const response = await request(buildTestApp(pool))
+        .get('/api/events/search')
+        .query(query)
+        .set('Authorization', user.bearer);
+
+      expect(response.status).toBe(400);
+      expect(response.body.error.code).toBe('VALIDATION_ERROR');
+      expect(response.body.error.message).toMatch(new RegExp(`^${param}: `));
+    },
+  );
+
+  it('accepts a range whose two ends are equal', async () => {
+    await insertEvent(pool, { code: 'EXACT', pricePaise: 50000, startsAt: '2030-02-01T10:00:00Z' });
+
+    expect(
+      await search({
+        from: '2030-02-01T10:00:00Z',
+        to: '2030-02-01T15:30:00+05:30',
+        minPrice: '50000',
+        maxPrice: '50000',
+      }),
+    ).toEqual(['EXACT']);
+  });
 });
