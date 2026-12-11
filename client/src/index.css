@@ -1,0 +1,23 @@
+@import 'tailwindcss';
+
+/* "Ticket stub" look: warm paper, dark ink, a stamp-red accent. System fonts
+   only, so nothing is fetched from a third party. Colour pairs used for text
+   meet WCAG AA contrast on the paper background. */
+@theme {
+  --color-paper: #f7f1e3;
+  --color-paper-deep: #ece2c9;
+  --color-ink: #1f1a17;
+  --color-ink-soft: #574e46;
+  --color-stamp: #b9380b;
+  --color-stamp-deep: #8f2b08;
+  --color-pine: #0f6b63;
+  --font-display: Georgia, 'Times New Roman', serif;
+  --font-sans: ui-sans-serif, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+
+@layer base {
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+  }
+}
