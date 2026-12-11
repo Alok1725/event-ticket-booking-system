@@ -14,6 +14,10 @@ export class EventsService {
     return this.events.create(event);
   }
 
+  listUpcoming(): Promise<TicketEvent[]> {
+    return this.events.listUpcoming(this.clock.now());
+  }
+
   // "Started" means startsAt <= now: the same boundary booking will use.
   private assertStartsInFuture(startsAt: Date): void {
     if (startsAt.getTime() <= this.clock.now().getTime()) {

@@ -8,6 +8,7 @@ export function eventsRoutes(controller: EventsController, tokens: TokenService)
   const router = Router();
   // Every events endpoint needs a logged-in user; admin-only ones add requireRole.
   router.use(authenticate(tokens));
+  router.get('/', controller.list);
   router.post('/', requireRole('admin'), controller.create);
   return router;
 }
