@@ -18,6 +18,7 @@ export type NewEvent = Omit<TicketEvent, 'id'>;
 /** Optional search filters; every one that is set must match (AND). */
 export interface EventSearch {
   name?: string | undefined;
+  venue?: string | undefined;
 }
 
 /** What PUT may change: everything except the id and the seat count. */
