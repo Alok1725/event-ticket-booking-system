@@ -19,21 +19,14 @@ export class EventsService {
   }
 
   async update(id: string, details: EventDetails): Promise<TicketEvent> {
-    const current = await this.events.findById(id);
-    if (!current) {
-      throw eventNotFound();
-    }
+    const current = foundOrThrow(await this.events.findById(id));
     // Admins may still edit an event that has started, but may not move its
     // start to a time that has already passed.
     if (details.startsAt.getTime() !== current.startsAt.getTime()) {
       this.assertStartsInFuture(details.startsAt);
     }
-    const updated = await this.events.update(id, details, this.clock.now());
-    if (!updated) {
-      // Deleted between the read above and this update.
-      throw eventNotFound();
-    }
-    return updated;
+    // Can still be null if the event was deleted since the read above.
+    return foundOrThrow(await this.events.update(id, details, this.clock.now()));
   }
 
   async delete(id: string): Promise<void> {
@@ -43,11 +36,7 @@ export class EventsService {
   }
 
   async addSeats(id: string, seats: number): Promise<TicketEvent> {
-    const updated = await this.events.addSeats(id, seats, this.clock.now());
-    if (!updated) {
-      throw eventNotFound();
-    }
-    return updated;
+    return foundOrThrow(await this.events.addSeats(id, seats, this.clock.now()));
   }
 
   // "Started" means startsAt <= now: the same boundary booking will use.
@@ -60,4 +49,12 @@ export class EventsService {
 
 function eventNotFound(): NotFoundError {
   return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+}
+
+/** Repositories return null for "no event with this id"; the API answers 404. */
+function foundOrThrow(event: TicketEvent | null): TicketEvent {
+  if (!event) {
+    throw eventNotFound();
+  }
+  return event;
 }
