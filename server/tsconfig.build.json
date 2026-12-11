@@ -1,0 +1,10 @@
+{
+  // Compiles only production code to dist/; tests and configs are type-checked
+  // by tsconfig.json but never shipped.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "sourceMap": true
+  },
+  "include": ["src"]
+}
