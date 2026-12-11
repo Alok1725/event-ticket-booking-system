@@ -10,6 +10,11 @@ const asha: Session = {
   user: { id: 'u1', name: 'Asha Rao', email: 'asha@example.com', role: 'user' },
 };
 
+const ravi: Session = {
+  token: 'jkl.mno.pqr',
+  user: { id: 'u2', name: 'Ravi Admin', email: 'ravi@example.com', role: 'admin' },
+};
+
 /** An API whose event list works, so the events page can render. */
 function apiWithEvents(overrides = {}) {
   return fakeApi({ listEvents: vi.fn(() => Promise.resolve([])), ...overrides });
@@ -161,5 +166,40 @@ describe('App routing', () => {
     renderWithServices(<App />, { route: '/bookings' });
 
     expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+  });
+
+  describe('admin area', () => {
+    it('links admins to Manage events from the header', async () => {
+      renderWithServices(<App />, { route: '/', session: ravi, api: apiWithEvents() });
+
+      await userEvent.click(
+        within(screen.getByRole('banner')).getByRole('link', { name: 'Manage events' }),
+      );
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Manage events' })).toBeInTheDocument();
+    });
+
+    it('hides the Manage events link from other users', async () => {
+      renderWithServices(<App />, { route: '/', session: asha, api: apiWithEvents() });
+
+      await screen.findByRole('heading', { level: 1, name: 'Upcoming events' });
+      expect(
+        within(screen.getByRole('banner')).queryByRole('link', { name: 'Manage events' }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('sends a non-admin who opens /admin to the events page', async () => {
+      renderWithServices(<App />, { route: '/admin', session: asha, api: apiWithEvents() });
+
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Upcoming events' }),
+      ).toBeInTheDocument();
+    });
+
+    it('sends a logged-out visitor who opens /admin to sign in', () => {
+      renderWithServices(<App />, { route: '/admin' });
+
+      expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    });
   });
 });
