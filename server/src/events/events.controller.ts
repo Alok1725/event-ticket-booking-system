@@ -17,7 +17,7 @@ export class EventsController {
     res.json({ event });
   };
 
-  remove = async (req: Request, res: Response): Promise<void> => {
+  delete = async (req: Request, res: Response): Promise<void> => {
     await this.service.delete(parseIdParam(req.params));
     res.status(204).end();
   };
