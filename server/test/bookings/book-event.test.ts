@@ -118,6 +118,28 @@ describe('POST /api/events/:id/book', () => {
     expect(await seatsLeft()).toBe(10);
   });
 
+  it.each([
+    ['started at this very moment', '2030-01-01T00:00:00Z', 10],
+    ['started earlier', '2029-12-31T18:00:00Z', 10],
+    // Both reasons apply; "it has started" is the one that cannot change.
+    ['started and is also sold out', '2029-12-31T18:00:00Z', 0],
+  ])(
+    'responds 409 EVENT_STARTED for an event that %s, taking no seats',
+    async (_case, startsAt, seatsAvailable) => {
+      const started = await insertEvent(pool, { code: 'STARTED', startsAt, seatsAvailable });
+
+      const response = await book(started.id, { tickets: 1 });
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe('EVENT_STARTED');
+      const { rows } = await pool.query(
+        'SELECT seats_available AS seats FROM events WHERE id = $1',
+        [started.id],
+      );
+      expect(rows[0].seats).toBe(seatsAvailable);
+    },
+  );
+
   it('responds 401 without a token and takes no seats', async () => {
     const response = await request(buildTestApp(pool))
       .post(`/api/events/${event.id}/book`)
