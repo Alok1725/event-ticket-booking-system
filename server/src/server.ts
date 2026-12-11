@@ -8,6 +8,11 @@ import { systemClock } from './shared/clock.js';
 const config = loadConfig(process.env);
 const pool = new pg.Pool({ connectionString: config.databaseUrl });
 
-createApp({ pool, auth: config.auth, clock: systemClock }).listen(config.port, () => {
+createApp({
+  pool,
+  auth: config.auth,
+  clock: systemClock,
+  clientOrigin: config.clientOrigin,
+}).listen(config.port, () => {
   console.log(`API listening on http://localhost:${String(config.port)}`);
 });

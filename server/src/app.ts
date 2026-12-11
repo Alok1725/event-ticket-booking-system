@@ -1,3 +1,4 @@
+import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type pg from 'pg';
@@ -33,7 +34,7 @@ export interface AppDependencies {
   clientOrigin?: string | undefined;
 }
 
-export function createApp({ pool, auth, clock }: AppDependencies): Express {
+export function createApp({ pool, auth, clock, clientOrigin }: AppDependencies): Express {
   // Composition root: the one place that picks concrete implementations.
   const tokens = new JwtTokenService(auth.jwtSecret, auth.tokenTtlSeconds);
   const authService = new AuthService(
@@ -48,6 +49,9 @@ export function createApp({ pool, auth, clock }: AppDependencies): Express {
   // First, so every response (errors included) carries the security headers.
   // helmet also removes X-Powered-By.
   app.use(helmet());
+  // Only the configured frontend may call from a browser on another origin.
+  // An array matches exactly; a plain string would be sent to every caller.
+  app.use(cors({ origin: clientOrigin ? [clientOrigin] : false }));
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {

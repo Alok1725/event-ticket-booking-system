@@ -20,6 +20,8 @@ const envSchema = z.object({
     .default(8 * 60 * 60),
   // Below 10 is too fast to slow down password guessing; above 15 makes logins sluggish.
   BCRYPT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
+  // The deployed frontend's origin. Unset in development, where Vite proxies /api.
+  CLIENT_ORIGIN: z.url().optional(),
 });
 
 /** Validates the environment once at startup, reporting every problem together. */
@@ -40,5 +42,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
       tokenTtlSeconds: vars.JWT_TTL_SECONDS,
       bcryptRounds: vars.BCRYPT_ROUNDS,
     },
+    clientOrigin: vars.CLIENT_ORIGIN,
   };
 }
