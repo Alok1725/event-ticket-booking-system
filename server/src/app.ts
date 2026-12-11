@@ -1,4 +1,5 @@
 import express, { type Express } from 'express';
+import helmet from 'helmet';
 import type pg from 'pg';
 import { AuthController } from './auth/auth.controller.js';
 import { authRoutes } from './auth/auth.routes.js';
@@ -43,6 +44,9 @@ export function createApp({ pool, auth, clock }: AppDependencies): Express {
   const bookingsService = new BookingsService(new PgBookingRepository(pool), clock);
 
   const app = express();
+  // First, so every response (errors included) carries the security headers.
+  // helmet also removes X-Powered-By.
+  app.use(helmet());
   app.use(express.json());
 
   app.get('/api/health', (_req, res) => {
