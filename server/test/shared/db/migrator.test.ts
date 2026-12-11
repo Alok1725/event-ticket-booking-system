@@ -77,4 +77,34 @@ describe('migrate', () => {
     expect(await migrate(pool, migrationsDir)).toEqual(['002_add_label.sql']);
     expect(await recordedMigrations()).toEqual(['001_create_probe.sql', '002_add_label.sql']);
   });
+
+  it('rolls back a failing migration completely, does not record it, and names the file', async () => {
+    await writeMigration('001_create_probe.sql', 'CREATE TABLE probe (id integer);');
+    await writeMigration(
+      '002_broken.sql',
+      'CREATE TABLE half_done (id integer); SELECT * FROM no_such_table;',
+    );
+
+    await expect(migrate(pool, migrationsDir)).rejects.toThrow(/002_broken\.sql/);
+
+    expect(await columnsOf('half_done')).toEqual([]);
+    expect(await recordedMigrations()).toEqual(['001_create_probe.sql']);
+  });
+
+  it('applies and records a file in one transaction, so one never happens without the other', async () => {
+    // Contrived on purpose: the file itself succeeds, but recording it then
+    // fails on a duplicate name. Without a shared transaction, "orphan" would
+    // stay behind while the file is not recorded, and the next run would
+    // try to apply it again.
+    await writeMigration(
+      '001_self_recording.sql',
+      `CREATE TABLE orphan (id integer);
+       INSERT INTO schema_migrations (name) VALUES ('001_self_recording.sql');`,
+    );
+
+    await expect(migrate(pool, migrationsDir)).rejects.toThrow(/001_self_recording\.sql/);
+
+    expect(await columnsOf('orphan')).toEqual([]);
+    expect(await recordedMigrations()).toEqual([]);
+  });
 });
