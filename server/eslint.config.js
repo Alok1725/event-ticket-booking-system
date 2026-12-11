@@ -14,5 +14,10 @@ export default defineConfig(
         tsconfigRootDir: import.meta.dirname,
       },
     },
+    rules: {
+      // A leading underscore marks an argument that must exist but is unused,
+      // e.g. the fourth parameter Express needs to detect an error handler.
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+    },
   },
 );
