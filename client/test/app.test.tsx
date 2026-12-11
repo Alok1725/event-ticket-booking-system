@@ -1,4 +1,4 @@
-import { act, screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { Session } from '../src/api/types';
@@ -200,6 +200,47 @@ describe('App routing', () => {
       renderWithServices(<App />, { route: '/admin' });
 
       expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    });
+  });
+
+  describe('page titles and focus', () => {
+    it.each([
+      ['/login', null, 'Sign in · Stubline'],
+      ['/register', null, 'Create an account · Stubline'],
+      ['/', asha, 'Upcoming events · Stubline'],
+      ['/bookings', asha, 'My bookings · Stubline'],
+      ['/admin', ravi, 'Manage events · Stubline'],
+      ['/no/such/page', asha, 'Page not found · Stubline'],
+    ])('names %s in the browser tab', async (route, session, title) => {
+      renderWithServices(<App />, {
+        route,
+        session,
+        api: apiWithEvents({ myBookings: vi.fn(() => Promise.resolve([])) }),
+      });
+
+      await waitFor(() => {
+        expect(document.title).toBe(title);
+      });
+    });
+
+    it('leaves focus alone on the first page load', () => {
+      renderWithServices(<App />, { route: '/login' });
+
+      expect(screen.getByRole('main')).not.toHaveFocus();
+    });
+
+    it('moves focus to the main content after navigating', async () => {
+      renderWithServices(<App />, {
+        route: '/',
+        session: asha,
+        api: apiWithEvents({ myBookings: vi.fn(() => Promise.resolve([])) }),
+      });
+
+      await userEvent.click(
+        within(screen.getByRole('banner')).getByRole('link', { name: 'My bookings' }),
+      );
+
+      expect(screen.getByRole('main')).toHaveFocus();
     });
   });
 });
