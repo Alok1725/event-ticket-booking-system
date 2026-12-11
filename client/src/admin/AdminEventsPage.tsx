@@ -5,6 +5,7 @@ import { useServices } from '../services';
 import { primaryButtonClass } from '../ui/styles';
 import { AdminEventRow } from './AdminEventRow';
 import { EventForm } from './EventForm';
+import { PageTitle } from '../ui/PageTitle';
 
 type View =
   | { status: 'loading' }
@@ -45,6 +46,7 @@ export function AdminEventsPage() {
     <div className="space-y-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
+          <PageTitle>Manage events</PageTitle>
           <h1 className="font-display text-4xl text-ink sm:text-5xl">Manage events</h1>
           <p className="mt-2 text-ink-soft">Create, edit and remove upcoming events.</p>
         </div>

@@ -3,6 +3,7 @@ import { useState, type SubmitEvent } from 'react';
 import { errorMessage } from '../api/http';
 import { useServices } from '../services';
 import { fieldClass, formAlertClass, labelClass, primaryButtonClass } from '../ui/styles';
+import { PageTitle } from '../ui/PageTitle';
 
 export function LoginPage() {
   const { api, sessionStore } = useServices();
@@ -30,6 +31,7 @@ export function LoginPage() {
 
   return (
     <div className="mx-auto max-w-md rounded-2xl bg-white/80 p-8 shadow-sm ring-1 ring-ink/10">
+      <PageTitle>Sign in</PageTitle>
       <h1 className="font-display text-3xl text-ink">Sign in</h1>
       <p className="mt-1 text-ink-soft">Welcome back. Your next show is waiting.</p>
 

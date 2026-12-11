@@ -3,6 +3,7 @@ import { useState, type SubmitEvent } from 'react';
 import { errorMessage } from '../api/http';
 import { useServices } from '../services';
 import { fieldClass, formAlertClass, labelClass, primaryButtonClass } from '../ui/styles';
+import { PageTitle } from '../ui/PageTitle';
 
 const MIN_PASSWORD_LENGTH = 8;
 
@@ -44,6 +45,7 @@ export function RegisterPage() {
 
   return (
     <div className="mx-auto max-w-md rounded-2xl bg-white/80 p-8 shadow-sm ring-1 ring-ink/10">
+      <PageTitle>Create an account</PageTitle>
       <h1 className="font-display text-3xl text-ink">Create an account</h1>
       <p className="mt-1 text-ink-soft">One account for every event you book.</p>
 

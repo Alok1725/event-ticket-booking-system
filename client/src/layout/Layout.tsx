@@ -1,7 +1,22 @@
-import { Outlet } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Outlet, useLocation } from 'react-router';
 import { Header } from './Header';
 
 export function Layout() {
+  const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const shownPath = useRef(pathname);
+
+  // After a route change, start keyboard and screen-reader users on the new
+  // page, not on a link that is gone. Comparing paths (rather than skipping
+  // the first run) keeps the first load alone even when StrictMode re-runs effects.
+  useEffect(() => {
+    if (shownPath.current !== pathname) {
+      shownPath.current = pathname;
+      mainRef.current?.focus();
+    }
+  }, [pathname]);
+
   return (
     <>
       <a
@@ -11,7 +26,12 @@ export function Layout() {
         Skip to main content
       </a>
       <Header />
-      <main id="main" tabIndex={-1} className="mx-auto max-w-5xl px-4 py-8 focus:outline-none">
+      <main
+        id="main"
+        ref={mainRef}
+        tabIndex={-1}
+        className="mx-auto max-w-5xl px-4 py-8 focus:outline-none"
+      >
         <Outlet />
       </main>
     </>

@@ -5,6 +5,7 @@ import type { Booking, ListedBooking } from '../api/types';
 import { formatDateTime, formatPrice, plural } from '../lib/format';
 import { useServices } from '../services';
 import { primaryButtonClass, secondaryButtonClass } from '../ui/styles';
+import { PageTitle } from '../ui/PageTitle';
 
 type View =
   | { status: 'loading' }
@@ -43,6 +44,7 @@ export function MyBookingsPage() {
   return (
     <div className="space-y-8">
       <div>
+        <PageTitle>My bookings</PageTitle>
         <h1 className="font-display text-4xl text-ink sm:text-5xl">My bookings</h1>
         <p className="mt-2 text-ink-soft">Every ticket you have booked, newest first.</p>
       </div>
