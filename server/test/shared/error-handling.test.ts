@@ -1,10 +1,20 @@
+import type pg from 'pg';
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
-import { createApp } from '../../src/app.js';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildTestApp } from '../setup/app.js';
+import { createTestPool } from '../setup/database.js';
 
 describe('error handling', () => {
+  let pool: pg.Pool;
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+
   it('responds 404 ROUTE_NOT_FOUND in the standard error shape for an unknown route', async () => {
-    const response = await request(createApp()).get('/api/does-not-exist');
+    const response = await request(buildTestApp(pool)).get('/api/does-not-exist');
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
@@ -13,7 +23,7 @@ describe('error handling', () => {
   });
 
   it('responds 400 INVALID_JSON when the request body is malformed JSON', async () => {
-    const response = await request(createApp())
+    const response = await request(buildTestApp(pool))
       .post('/api/anything')
       .set('Content-Type', 'application/json')
       .send('{"tickets": 2');

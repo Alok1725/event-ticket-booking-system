@@ -1,8 +1,21 @@
 import express, { type Express } from 'express';
+import type pg from 'pg';
 import { errorHandler } from './shared/error-handler.js';
 import { DomainError } from './shared/errors.js';
 
-export function createApp(): Express {
+export interface AuthSettings {
+  jwtSecret: string;
+  tokenTtlSeconds: number;
+  bcryptRounds: number;
+}
+
+/** Everything the app needs from outside, so tests can supply their own. */
+export interface AppDependencies {
+  pool: pg.Pool;
+  auth: AuthSettings;
+}
+
+export function createApp(_dependencies: AppDependencies): Express {
   const app = express();
   app.use(express.json());
 
