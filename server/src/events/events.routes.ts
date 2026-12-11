@@ -9,6 +9,8 @@ export function eventsRoutes(controller: EventsController, tokens: TokenService)
   // Every events endpoint needs a logged-in user; admin-only ones add requireRole.
   router.use(authenticate(tokens));
   router.get('/', controller.list);
+  // Registered before any '/:id' route so "search" is never read as an id.
+  router.get('/search', controller.search);
   router.post('/', requireRole('admin'), controller.create);
   router.put('/:id', requireRole('admin'), controller.update);
   router.delete('/:id', requireRole('admin'), controller.delete);

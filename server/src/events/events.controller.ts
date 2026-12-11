@@ -28,6 +28,10 @@ export class EventsController {
     res.json({ event: await this.service.addSeats(id, seats) });
   };
 
+  search = async (_req: Request, res: Response): Promise<void> => {
+    res.json({ events: await this.service.search() });
+  };
+
   list = async (_req: Request, res: Response): Promise<void> => {
     res.json({ events: await this.service.listUpcoming() });
   };

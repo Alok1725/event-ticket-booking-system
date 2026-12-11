@@ -18,6 +18,10 @@ export class EventsService {
     return this.events.listUpcoming(this.clock.now());
   }
 
+  search(): Promise<TicketEvent[]> {
+    return this.events.listUpcoming(this.clock.now());
+  }
+
   async update(id: string, details: EventDetails): Promise<TicketEvent> {
     const current = foundOrThrow(await this.events.findById(id));
     // Admins may still edit an event that has started, but may not move its
