@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, type ReactNode } from 'react';
 import type { TicketEvent } from '../api/types';
 import { formatDateTime, formatPrice } from '../lib/format';
 
@@ -10,7 +10,7 @@ function seatsLabel(seats: number): string {
 }
 
 /** One event drawn as a ticket: details on the left, a perforated price stub on the right. */
-export function EventCard({ event }: { event: TicketEvent }) {
+export function EventCard({ event, children }: { event: TicketEvent; children?: ReactNode }) {
   const headingId = useId();
   const soldOut = event.seatsAvailable === 0;
 
@@ -44,7 +44,7 @@ export function EventCard({ event }: { event: TicketEvent }) {
       </div>
 
       {/* The stub: a dashed "perforation" with punched notches at each end. */}
-      <div className="relative flex flex-col items-center justify-center gap-1 border-t-2 border-dashed border-ink/20 bg-paper-deep/70 px-6 py-4 text-center sm:w-44 sm:border-t-0 sm:border-l-2">
+      <div className="relative flex flex-col items-center justify-center gap-1 border-t-2 border-dashed border-ink/20 bg-paper-deep/70 px-6 py-4 text-center sm:w-52 sm:border-t-0 sm:border-l-2">
         <span
           aria-hidden="true"
           className="absolute -top-3 -left-3 hidden h-6 w-6 rounded-full bg-paper sm:block"
@@ -61,6 +61,7 @@ export function EventCard({ event }: { event: TicketEvent }) {
         >
           {seatsLabel(event.seatsAvailable)}
         </p>
+        {children}
       </div>
     </article>
   );

@@ -25,3 +25,8 @@ export function formatDateTime(iso: string, timeZone?: string): string {
     timeZone,
   }).format(new Date(iso));
 }
+
+/** "1 ticket", "3 tickets". */
+export function plural(count: number, noun: string): string {
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
+}

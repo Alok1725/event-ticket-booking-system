@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { errorMessage } from '../api/http';
-import { FILTER_KEYS, type EventFilters, type TicketEvent } from '../api/types';
+import { FILTER_KEYS, type Booking, type EventFilters, type TicketEvent } from '../api/types';
+import { BookingForm } from '../bookings/BookingForm';
+import { formatPrice, plural } from '../lib/format';
 import { useServices } from '../services';
 import { primaryButtonClass } from '../ui/styles';
 import { EventCard } from './EventCard';
@@ -9,7 +12,8 @@ import { SearchForm } from './SearchForm';
 type View =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; events: TicketEvent[] };
+  /** `loadedAt` decides which events have started, as of this list. */
+  | { status: 'ready'; events: TicketEvent[]; loadedAt: number };
 
 /** `attempt` changes on every request, so "Try again" re-runs the same query. */
 interface Query {
@@ -25,6 +29,7 @@ export function EventsPage() {
   const { api } = useServices();
   const [query, setQuery] = useState<Query>({ filters: null, attempt: 0 });
   const [view, setView] = useState<View>({ status: 'loading' });
+  const [confirmation, setConfirmation] = useState<string | null>(null);
 
   useEffect(() => {
     // Only the latest request may update the page: a slow, older response
@@ -33,7 +38,7 @@ export function EventsPage() {
     const request = query.filters ? api.searchEvents(query.filters) : api.listEvents();
     request.then(
       (events) => {
-        if (latest) setView({ status: 'ready', events });
+        if (latest) setView({ status: 'ready', events, loadedAt: Date.now() });
       },
       (error: unknown) => {
         if (latest) setView({ status: 'error', message: errorMessage(error) });
@@ -47,6 +52,14 @@ export function EventsPage() {
   function runQuery(filters: EventFilters | null) {
     setView({ status: 'loading' });
     setQuery((current) => ({ filters, attempt: current.attempt + 1 }));
+  }
+
+  function booked(event: TicketEvent, booking: Booking) {
+    setConfirmation(
+      `Booked ${plural(booking.tickets, 'ticket')} for ${event.name}. Total ${formatPrice(booking.totalPaise)}.`,
+    );
+    // Refresh quietly: the cards stay on screen while the seat counts update.
+    setQuery((current) => ({ ...current, attempt: current.attempt + 1 }));
   }
 
   const searching = query.filters !== null;
@@ -65,6 +78,18 @@ export function EventsPage() {
           runQuery(hasAnyFilter(filters) ? filters : null);
         }}
       />
+
+      {confirmation && (
+        <p
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-pine/10 p-5 font-medium text-pine"
+        >
+          <span>{confirmation}</span>
+          <Link to="/bookings" className="font-semibold underline underline-offset-2">
+            See my bookings
+          </Link>
+        </p>
+      )}
 
       <section aria-label={searching ? 'Search results' : 'All upcoming events'}>
         {view.status === 'loading' && (
@@ -103,7 +128,15 @@ export function EventsPage() {
           <ul className="grid gap-5 lg:grid-cols-2">
             {view.events.map((event) => (
               <li key={event.id}>
-                <EventCard event={event} />
+                <EventCard event={event}>
+                  <BookingForm
+                    event={event}
+                    closed={Date.parse(event.startsAt) <= view.loadedAt}
+                    onBooked={(booking) => {
+                      booked(event, booking);
+                    }}
+                  />
+                </EventCard>
               </li>
             ))}
           </ul>
