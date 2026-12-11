@@ -1,3 +1,5 @@
+import { NotFoundError } from '../shared/errors.js';
+
 export const CATEGORIES = ['concert', 'conference', 'sports', 'theatre'] as const;
 export type Category = (typeof CATEGORIES)[number];
 
@@ -28,3 +30,7 @@ export interface EventSearch {
 
 /** What PUT may change: everything except the id and the seat count. */
 export type EventDetails = Omit<NewEvent, 'seatsAvailable'>;
+
+export function eventNotFound(): NotFoundError {
+  return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
+}

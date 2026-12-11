@@ -6,6 +6,10 @@ import { AuthService } from './auth/auth.service.js';
 import { BcryptPasswordHasher } from './auth/password-hasher.js';
 import { JwtTokenService } from './auth/token-service.js';
 import { PgUserRepository } from './auth/user.repository.js';
+import { PgBookingRepository } from './bookings/booking.repository.js';
+import { BookingsController } from './bookings/bookings.controller.js';
+import { bookingsRoutes } from './bookings/bookings.routes.js';
+import { BookingsService } from './bookings/bookings.service.js';
 import { PgEventRepository } from './events/event.repository.js';
 import { EventsController } from './events/events.controller.js';
 import { eventsRoutes } from './events/events.routes.js';
@@ -36,6 +40,7 @@ export function createApp({ pool, auth, clock }: AppDependencies): Express {
     tokens,
   );
   const eventsService = new EventsService(new PgEventRepository(pool), clock);
+  const bookingsService = new BookingsService(new PgBookingRepository(pool), clock);
 
   const app = express();
   app.use(express.json());
@@ -44,6 +49,8 @@ export function createApp({ pool, auth, clock }: AppDependencies): Express {
     res.json({ status: 'ok' });
   });
   app.use('/api/auth', authRoutes(new AuthController(authService)));
+  // Before the events router, which authenticates every /api/events path itself.
+  app.use('/api', bookingsRoutes(new BookingsController(bookingsService), tokens));
   app.use('/api/events', eventsRoutes(new EventsController(eventsService), tokens));
 
   // Registered after every route, so it only runs when nothing else matched.

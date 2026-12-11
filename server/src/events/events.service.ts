@@ -1,7 +1,13 @@
 import type { Clock } from '../shared/clock.js';
-import { NotFoundError, ValidationError } from '../shared/errors.js';
+import { ValidationError } from '../shared/errors.js';
 import type { EventRepository } from './event.repository.js';
-import type { EventDetails, EventSearch, NewEvent, TicketEvent } from './event.js';
+import {
+  eventNotFound,
+  type EventDetails,
+  type EventSearch,
+  type NewEvent,
+  type TicketEvent,
+} from './event.js';
 
 export class EventsService {
   constructor(
@@ -49,10 +55,6 @@ export class EventsService {
       throw new ValidationError('startsAt: the event must start in the future', 'EVENT_IN_PAST');
     }
   }
-}
-
-function eventNotFound(): NotFoundError {
-  return new NotFoundError('EVENT_NOT_FOUND', 'Event not found');
 }
 
 /** Repositories return null for "no event with this id"; the API answers 404. */
