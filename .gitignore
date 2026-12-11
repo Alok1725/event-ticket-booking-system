@@ -1,0 +1,21 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Test and coverage output (reports are produced by real runs, never committed)
+coverage/
+test-results/
+
+# Environment files: only the examples are committed
+.env
+.env.*
+!.env.example
+
+# Logs and OS / editor noise
+*.log
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
