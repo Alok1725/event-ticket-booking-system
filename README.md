@@ -158,7 +158,63 @@ user's data and serve it to another.
 
 ## My AI Usage
 
-<!-- To be written by the author, in their own words. -->
+I built this project with **Claude Code** (Anthropic's coding agent) in VS Code.
+The AI wrote most of the code. I set the rules, made the decisions, reviewed
+every phase and approved every push. This section says plainly who did what.
+
+> Drafted by Claude Code at my request from the project history, then reviewed by me.
+
+### How the work was run
+- **Plan first.** The AI proposed an architecture and a phased plan, and I
+  approved it before any code was written. I later split the frontend phase
+  in two to keep the pace.
+- **Small phases.** At the end of each phase the AI ran all tests and
+  explained what it built, why, and what it rejected. It then asked me three
+  interview-style questions, which I answered. It showed a local demo, which
+  I tried myself. Nothing was pushed until I approved.
+- **Strict TDD.** Every behaviour started as a failing test commit (`test:`),
+  then the smallest change that passes (`feat:`/`fix:`), then a
+  `refactor:` when needed. Commits were never squashed, rebased, amended or
+  backdated.
+- **Traceable commits.** Each commit message says what the AI did ("AI wrote
+  the tests; reviewed by me.") and carries a `Co-authored-by: Claude Code` trailer.
+- **Raw logs.** The full, unedited session logs are in `prompts/`.
+
+### What the AI did
+- Wrote the code, tests, migrations, CI workflow, commit messages and this
+  README draft.
+- Checked current library versions and setup steps on npm and in the official
+  docs before installing, instead of relying on memory. For example: React
+  Router 8 needs a newer Node.js, and Express on Vercel must be found at one of
+  a few fixed entry paths.
+- Ran every test suite, lint, type check and build before each commit, and
+  ran the phase demos.
+
+### What I decided
+- The working rules above, and the security rules: no secrets, `.env`,
+  builds or coverage output in git.
+- Product rules the brief left open:
+  - Cancelling someone else's booking is `403`, admins included.
+  - Admins may edit and add seats to events that have started.
+  - An edit may not *move* an event's start into the past.
+- Technical choices put to me as options: upgrading to Node 26 LTS for React
+  Router 8, splitting phase 7, and deploying on Vercel with Neon, with the
+  API on Vercel too.
+- Open item, pending on time: an admin view of events that have already
+  started. The API allows editing them, but the list shows only upcoming events.
+
+### Where the process slipped, and how it was handled
+When the AI got ahead of the tests, it said so and fixed it forward. Each case
+is recorded in its commit message:
+- **Code before its test.** Code written ahead of its test was removed and then
+  brought back test-first. Where that wasn't practical, a later test commit says
+  it "passes from the start" and only closes a coverage gap.
+- **Wrong test expectations.** For example, the error code for a blocked delete,
+  and a date format with an extra comma. These were corrected in the GREEN commit
+  and explained there.
+
+By the numbers: 186 commits, of which 86 are `test:`, 79 are `feat:`/`fix:`
+and 11 are `refactor:`.
 
 ## AI session logs
 
