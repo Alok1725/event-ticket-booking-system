@@ -31,3 +31,9 @@ export class UnauthenticatedError extends DomainError {
     super(401, code, message);
   }
 }
+
+export class ForbiddenError extends DomainError {
+  constructor(code = 'FORBIDDEN', message = 'You do not have permission to do this') {
+    super(403, code, message);
+  }
+}
