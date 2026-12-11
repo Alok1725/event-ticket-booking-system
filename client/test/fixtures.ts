@@ -1,4 +1,4 @@
-import type { Booking, TicketEvent } from '../src/api/types';
+import type { Booking, ListedBooking, TicketEvent } from '../src/api/types';
 
 /** A valid event; spread and override fields per test. */
 export function anEvent(overrides: Partial<TicketEvent> = {}): TicketEvent {
@@ -36,6 +36,17 @@ export function aBooking(overrides: Partial<Booking> = {}): Booking {
     status: 'confirmed',
     bookedAt: '2030-05-01T10:00:00.000Z',
     cancelledAt: null,
+    ...overrides,
+  };
+}
+
+/** A row of "My bookings" for Rock Night; override fields per test. */
+export function aListedBooking(overrides: Partial<ListedBooking> = {}): ListedBooking {
+  const { id, code, name, venue, category, startsAt } = anEvent();
+  return {
+    ...aBooking(),
+    event: { id, code, name, venue, category, startsAt },
+    canCancel: true,
     ...overrides,
   };
 }

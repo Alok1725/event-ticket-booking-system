@@ -142,4 +142,24 @@ describe('App routing', () => {
     expect(skip).toHaveAttribute('href', '#main');
     expect(screen.getByRole('main')).toHaveAttribute('id', 'main');
   });
+
+  it('links signed-in users to My bookings from the header', async () => {
+    renderWithServices(<App />, {
+      route: '/',
+      session: asha,
+      api: apiWithEvents({ myBookings: vi.fn(() => Promise.resolve([])) }),
+    });
+
+    await userEvent.click(
+      within(screen.getByRole('banner')).getByRole('link', { name: 'My bookings' }),
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'My bookings' })).toBeInTheDocument();
+  });
+
+  it('sends a logged-out visitor from My bookings to sign in', () => {
+    renderWithServices(<App />, { route: '/bookings' });
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+  });
 });
