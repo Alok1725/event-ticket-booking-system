@@ -99,4 +99,25 @@ describe('GET /api/events/search', () => {
       expect(await search({ name: text })).toEqual(expected);
     },
   );
+
+  it('filters by part of the venue, ignoring letter case and treating wildcards literally', async () => {
+    await insertEvent(pool, {
+      code: 'MUM',
+      venue: 'NSCI Dome, Mumbai',
+      startsAt: '2030-02-01T10:00:00Z',
+    });
+    await insertEvent(pool, {
+      code: 'PUNE',
+      venue: 'Blue Hall, Pune',
+      startsAt: '2030-02-02T10:00:00Z',
+    });
+    await insertEvent(pool, {
+      code: 'NAVI',
+      venue: 'Navi MUMBAI Arena',
+      startsAt: '2030-02-03T10:00:00Z',
+    });
+
+    expect(await search({ venue: 'mumbai' })).toEqual(['MUM', 'NAVI']);
+    expect(await search({ venue: 'Dome_' })).toEqual([]);
+  });
 });
