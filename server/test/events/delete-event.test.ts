@@ -55,6 +55,27 @@ describe('DELETE /api/events/:id', () => {
     expect(response.body.error.code).toBe('EVENT_NOT_FOUND');
   });
 
+  it.each([
+    ['a confirmed booking', 'confirmed', null],
+    ['only a cancelled booking', 'cancelled', '2030-01-01T00:00:00Z'],
+  ])(
+    'responds 409 EVENT_HAS_BOOKINGS for an event with %s, and keeps it',
+    async (_case, status, cancelledAt) => {
+      const user = await createUser(pool, 'user');
+      await pool.query(
+        `INSERT INTO bookings (user_id, event_id, tickets, total_paise, status, cancelled_at)
+         VALUES ($1, $2, 1, 50000, $3, $4)`,
+        [user.id, event.id, status, cancelledAt],
+      );
+
+      const response = await deleteEvent(event.id);
+
+      expect(response.status).toBe(409);
+      expect(response.body.error.code).toBe('EVENT_HAS_BOOKINGS');
+      expect(await eventExists(event.id)).toBe(true);
+    },
+  );
+
   it('responds 400 VALIDATION_ERROR for an id that is not a uuid', async () => {
     const response = await deleteEvent('42');
 
