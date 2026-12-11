@@ -22,6 +22,7 @@ describe('EventsService.update', () => {
     const events: EventRepository = {
       create: vi.fn(),
       listUpcoming: vi.fn(),
+      search: vi.fn(),
       findById: vi.fn(() => Promise.resolve(existing)),
       update: vi.fn(() => Promise.resolve(null)),
       delete: vi.fn(),

@@ -1,6 +1,11 @@
 import type { Request, Response } from 'express';
 import { parse, parseIdParam } from '../shared/validate.js';
-import { addSeatsSchema, createEventSchema, parseEventUpdate } from './events.schemas.js';
+import {
+  addSeatsSchema,
+  createEventSchema,
+  parseEventUpdate,
+  searchEventsSchema,
+} from './events.schemas.js';
 import type { EventsService } from './events.service.js';
 
 export class EventsController {
@@ -28,8 +33,8 @@ export class EventsController {
     res.json({ event: await this.service.addSeats(id, seats) });
   };
 
-  search = async (_req: Request, res: Response): Promise<void> => {
-    res.json({ events: await this.service.search() });
+  search = async (req: Request, res: Response): Promise<void> => {
+    res.json({ events: await this.service.search(parse(searchEventsSchema, req.query)) });
   };
 
   list = async (_req: Request, res: Response): Promise<void> => {

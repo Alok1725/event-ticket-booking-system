@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { isUniqueViolation } from '../shared/db/pg-errors.js';
 import { ConflictError } from '../shared/errors.js';
-import type { EventDetails, NewEvent, TicketEvent } from './event.js';
+import type { EventDetails, EventSearch, NewEvent, TicketEvent } from './event.js';
 
 // snake_case columns renamed to the camelCase fields of TicketEvent.
 const EVENT_COLUMNS = `id, code, name, venue, category, starts_at AS "startsAt",
@@ -12,6 +12,8 @@ export interface EventRepository {
   /** Events starting strictly after `now`, soonest first. */
   listUpcoming(now: Date): Promise<TicketEvent[]>;
   findById(id: string): Promise<TicketEvent | null>;
+  /** Upcoming events matching every filter that is set, soonest first. */
+  search(filters: EventSearch, now: Date): Promise<TicketEvent[]>;
   /** Replaces the editable details; null when no event has this id. */
   update(id: string, details: EventDetails, now: Date): Promise<TicketEvent | null>;
   /** True if an event was deleted, false if none had this id. */
@@ -52,6 +54,19 @@ export class PgEventRepository implements EventRepository {
        WHERE starts_at > $1
        ORDER BY starts_at, code`,
       [now],
+    );
+    return rows;
+  }
+
+  async search(filters: EventSearch, now: Date): Promise<TicketEvent[]> {
+    // One fixed query: each filter is "($n IS NULL OR condition)", so an unset
+    // filter matches everything. Every value is a parameter, never spliced in.
+    const { rows } = await this.pool.query<TicketEvent>(
+      `SELECT ${EVENT_COLUMNS} FROM events
+       WHERE starts_at > $1
+         AND ($2::text IS NULL OR name ILIKE '%' || $2 || '%')
+       ORDER BY starts_at, code`,
+      [now, filters.name],
     );
     return rows;
   }

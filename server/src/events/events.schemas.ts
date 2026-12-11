@@ -62,3 +62,7 @@ export const addSeatsSchema = z.strictObject({
     .min(1, 'must be at least 1')
     .max(MAX_SEATS, `must be at most ${String(MAX_SEATS)}`),
 });
+
+export const searchEventsSchema = z.strictObject({
+  name: z.string().optional(),
+});

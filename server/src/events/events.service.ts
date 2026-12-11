@@ -1,7 +1,7 @@
 import type { Clock } from '../shared/clock.js';
 import { NotFoundError, ValidationError } from '../shared/errors.js';
 import type { EventRepository } from './event.repository.js';
-import type { EventDetails, NewEvent, TicketEvent } from './event.js';
+import type { EventDetails, EventSearch, NewEvent, TicketEvent } from './event.js';
 
 export class EventsService {
   constructor(
@@ -18,8 +18,8 @@ export class EventsService {
     return this.events.listUpcoming(this.clock.now());
   }
 
-  search(): Promise<TicketEvent[]> {
-    return this.events.listUpcoming(this.clock.now());
+  search(filters: EventSearch): Promise<TicketEvent[]> {
+    return this.events.search(filters, this.clock.now());
   }
 
   async update(id: string, details: EventDetails): Promise<TicketEvent> {
