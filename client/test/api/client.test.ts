@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createApiClient } from '../../src/api/client';
 import type { Http } from '../../src/api/http';
+import { anEvent } from '../fixtures';
 
 function clientReturning(body: unknown) {
   const http = vi.fn(() => Promise.resolve(body)) as unknown as Http & ReturnType<typeof vi.fn>;
@@ -61,5 +62,84 @@ describe('createApiClient', () => {
     await api.searchEvents({ name: '' });
 
     expect(http).toHaveBeenCalledWith('GET', '/api/events/search');
+  });
+
+  describe('bookings', () => {
+    const booking = {
+      id: 'b1',
+      eventId: 'e1',
+      tickets: 2,
+      totalPaise: 100000,
+      status: 'confirmed',
+      bookedAt: '2030-05-01T10:00:00.000Z',
+      cancelledAt: null,
+    };
+
+    it('books tickets with POST /api/events/:id/book', async () => {
+      const { api, http } = clientReturning({ booking });
+
+      await expect(api.bookEvent('e1', 2)).resolves.toEqual(booking);
+      expect(http).toHaveBeenCalledWith('POST', '/api/events/e1/book', { tickets: 2 });
+    });
+
+    it("lists the user's bookings from GET /api/bookings/me", async () => {
+      const listed = { ...booking, event, canCancel: true };
+      const { api, http } = clientReturning({ bookings: [listed] });
+
+      await expect(api.myBookings()).resolves.toEqual([listed]);
+      expect(http).toHaveBeenCalledWith('GET', '/api/bookings/me');
+    });
+
+    it('cancels with POST /api/bookings/:id/cancel', async () => {
+      const cancelled = {
+        ...booking,
+        status: 'cancelled',
+        cancelledAt: '2030-05-02T10:00:00.000Z',
+      };
+      const { api, http } = clientReturning({ booking: cancelled });
+
+      await expect(api.cancelBooking('b1')).resolves.toEqual(cancelled);
+      expect(http).toHaveBeenCalledWith('POST', '/api/bookings/b1/cancel');
+    });
+
+    it('escapes ids, so an odd id cannot change the path', async () => {
+      const { api, http } = clientReturning({ booking });
+
+      await api.cancelBooking('a/../b?x');
+
+      expect(http).toHaveBeenCalledWith('POST', '/api/bookings/a%2F..%2Fb%3Fx/cancel');
+    });
+  });
+
+  describe('admin events', () => {
+    const { id: _id, seatsAvailable, ...details } = anEvent();
+
+    it('creates with POST /api/events', async () => {
+      const { api, http } = clientReturning({ event });
+
+      await expect(api.createEvent({ ...details, seatsAvailable })).resolves.toEqual(event);
+      expect(http).toHaveBeenCalledWith('POST', '/api/events', { ...details, seatsAvailable });
+    });
+
+    it('updates with PUT /api/events/:id', async () => {
+      const { api, http } = clientReturning({ event });
+
+      await expect(api.updateEvent('e1', details)).resolves.toEqual(event);
+      expect(http).toHaveBeenCalledWith('PUT', '/api/events/e1', details);
+    });
+
+    it('deletes with DELETE /api/events/:id', async () => {
+      const { api, http } = clientReturning(undefined);
+
+      await expect(api.deleteEvent('e1')).resolves.toBeUndefined();
+      expect(http).toHaveBeenCalledWith('DELETE', '/api/events/e1');
+    });
+
+    it('adds seats with POST /api/events/:id/add-seats', async () => {
+      const { api, http } = clientReturning({ event });
+
+      await expect(api.addSeats('e1', 5)).resolves.toEqual(event);
+      expect(http).toHaveBeenCalledWith('POST', '/api/events/e1/add-seats', { seats: 5 });
+    });
   });
 });

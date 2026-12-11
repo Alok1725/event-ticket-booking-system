@@ -40,3 +40,27 @@ export const FILTER_KEYS = [
 
 /** Search form values, as typed; blank means "no filter". */
 export type EventFilters = Partial<Record<(typeof FILTER_KEYS)[number], string>>;
+
+export type BookingStatus = 'confirmed' | 'cancelled';
+
+export interface Booking {
+  id: string;
+  eventId: string;
+  tickets: number;
+  /** Price at booking time x tickets; later price changes do not touch it. */
+  totalPaise: number;
+  status: BookingStatus;
+  bookedAt: string;
+  cancelledAt: string | null;
+}
+
+/** A row of "My bookings": the booking, its event, and whether Cancel will work. */
+export interface ListedBooking extends Booking {
+  event: Pick<TicketEvent, 'id' | 'code' | 'name' | 'venue' | 'category' | 'startsAt'>;
+  canCancel: boolean;
+}
+
+/** What an admin edits; seats change only through booking, cancelling and add-seats. */
+export type EventDetails = Omit<TicketEvent, 'id' | 'seatsAvailable'>;
+
+export type NewEvent = EventDetails & { seatsAvailable: number };

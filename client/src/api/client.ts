@@ -1,11 +1,27 @@
 import type { Http } from './http';
-import { FILTER_KEYS, type EventFilters, type Session, type TicketEvent } from './types';
+import {
+  FILTER_KEYS,
+  type Booking,
+  type EventDetails,
+  type EventFilters,
+  type ListedBooking,
+  type NewEvent,
+  type Session,
+  type TicketEvent,
+} from './types';
 
 export interface ApiClient {
   register(input: { name: string; email: string; password: string }): Promise<Session>;
   login(input: { email: string; password: string }): Promise<Session>;
   listEvents(): Promise<TicketEvent[]>;
   searchEvents(filters: EventFilters): Promise<TicketEvent[]>;
+  bookEvent(eventId: string, tickets: number): Promise<Booking>;
+  myBookings(): Promise<ListedBooking[]>;
+  cancelBooking(bookingId: string): Promise<Booking>;
+  createEvent(input: NewEvent): Promise<TicketEvent>;
+  updateEvent(eventId: string, details: EventDetails): Promise<TicketEvent>;
+  deleteEvent(eventId: string): Promise<void>;
+  addSeats(eventId: string, seats: number): Promise<TicketEvent>;
 }
 
 /** One typed function per endpoint, so screens never build URLs themselves. */
@@ -19,6 +35,13 @@ export function createApiClient(http: Http): ApiClient {
       const path = query ? `/api/events/search?${query}` : '/api/events/search';
       return (await http<{ events: TicketEvent[] }>('GET', path)).events;
     },
+    bookEvent: notYet,
+    myBookings: notYet,
+    cancelBooking: notYet,
+    createEvent: notYet,
+    updateEvent: notYet,
+    deleteEvent: notYet,
+    addSeats: notYet,
   };
 }
 
@@ -32,4 +55,9 @@ function searchQuery(filters: EventFilters): string {
     }
   }
   return params.toString();
+}
+
+// RED stub: the tests for these endpoints come first.
+function notYet(): Promise<never> {
+  return Promise.reject(new Error('not implemented'));
 }

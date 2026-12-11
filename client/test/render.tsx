@@ -16,6 +16,13 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
     login: unexpected('login'),
     listEvents: unexpected('listEvents'),
     searchEvents: unexpected('searchEvents'),
+    bookEvent: unexpected('bookEvent'),
+    myBookings: unexpected('myBookings'),
+    cancelBooking: unexpected('cancelBooking'),
+    createEvent: unexpected('createEvent'),
+    updateEvent: unexpected('updateEvent'),
+    deleteEvent: unexpected('deleteEvent'),
+    addSeats: unexpected('addSeats'),
     ...overrides,
   };
 }
