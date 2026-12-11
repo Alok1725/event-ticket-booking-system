@@ -65,13 +65,20 @@ export const addSeatsSchema = z.strictObject({
     .max(MAX_SEATS, `must be at most ${String(MAX_SEATS)}`),
 });
 
+// Query values are text. Only plain digits are accepted, because Number()
+// would also take "1e5", " 5" or "0x10".
+const pricePaiseParam = z
+  .string()
+  .regex(/^\d+$/, 'must be a whole number of paise')
+  .transform(Number)
+  .pipe(z.number().max(MAX_PRICE_PAISE));
+
 export const searchEventsSchema = z.strictObject({
   name: z.string().optional(),
   venue: z.string().optional(),
   category: z.enum(CATEGORIES).optional(),
   from: isoInstant.optional(),
   to: isoInstant.optional(),
-  // Query string values are always text, so they are converted to numbers.
-  minPrice: z.coerce.number().optional(),
-  maxPrice: z.coerce.number().optional(),
+  minPrice: pricePaiseParam.optional(),
+  maxPrice: pricePaiseParam.optional(),
 });
