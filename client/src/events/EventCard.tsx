@@ -1,10 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import type { TicketEvent } from '../api/types';
-import { formatDateTime, formatPrice, plural } from '../lib/format';
-
-function seatsLabel(seats: number): string {
-  return seats === 0 ? 'Sold out' : `${plural(seats, 'seat')} left`;
-}
+import { formatDateTime, formatPrice, seatsLabel } from '../lib/format';
 
 /** One event drawn as a ticket: details on the left, a perforated price stub on the right. */
 export function EventCard({ event, children }: { event: TicketEvent; children?: ReactNode }) {

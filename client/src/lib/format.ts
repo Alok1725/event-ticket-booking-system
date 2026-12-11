@@ -30,3 +30,8 @@ export function formatDateTime(iso: string, timeZone?: string): string {
 export function plural(count: number, noun: string): string {
   return `${String(count)} ${noun}${count === 1 ? '' : 's'}`;
 }
+
+/** "Sold out", "1 seat left", "12 seats left". */
+export function seatsLabel(seats: number): string {
+  return seats === 0 ? 'Sold out' : `${plural(seats, 'seat')} left`;
+}

@@ -1,7 +1,7 @@
 import { useId, useState, type SubmitEvent } from 'react';
 import { errorMessage } from '../api/http';
 import type { TicketEvent } from '../api/types';
-import { formatDateTime, formatPrice, plural } from '../lib/format';
+import { formatDateTime, formatPrice, plural, seatsLabel } from '../lib/format';
 import { useServices } from '../services';
 import { fieldClass, formAlertClass, primaryButtonClass, secondaryButtonClass } from '../ui/styles';
 import { EventForm } from './EventForm';
@@ -67,9 +67,7 @@ export function AdminEventRow({ event, onChanged }: AdminEventRowProps) {
             {formatPrice(event.pricePaise)}
           </p>
           <p className="text-xs font-semibold uppercase tracking-wide text-pine">
-            {event.seatsAvailable === 0
-              ? 'Sold out'
-              : `${plural(event.seatsAvailable, 'seat')} left`}
+            {seatsLabel(event.seatsAvailable)}
           </p>
         </div>
       </div>
