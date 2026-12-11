@@ -1,6 +1,7 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
 import type pg from 'pg';
+import { inTransaction } from './transaction.js';
 
 export async function migrate(pool: pg.Pool, migrationsDir: string): Promise<string[]> {
   await pool.query(`
@@ -25,21 +26,16 @@ export async function migrate(pool: pg.Pool, migrationsDir: string): Promise<str
   return pending;
 }
 
-// A transaction only spans one connection, so this takes a dedicated client
-// from the pool instead of using pool.query, which may pick a different
-// connection for each statement.
+// The file and its schema_migrations record commit together, so a failed
+// migration is never recorded and a recorded one is never half-applied.
 async function applyInTransaction(pool: pg.Pool, file: string, sql: string): Promise<void> {
-  const client = await pool.connect();
   try {
-    await client.query('BEGIN');
-    await client.query(sql);
-    await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
-    await client.query('COMMIT');
+    await inTransaction(pool, async (client) => {
+      await client.query(sql);
+      await client.query('INSERT INTO schema_migrations (name) VALUES ($1)', [file]);
+    });
   } catch (error) {
-    await client.query('ROLLBACK');
     // The database's own error travels as `cause`; Node prints it in full.
     throw new Error(`Migration ${file} failed`, { cause: error });
-  } finally {
-    client.release();
   }
 }

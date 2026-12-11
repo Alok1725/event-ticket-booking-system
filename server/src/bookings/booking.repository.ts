@@ -27,8 +27,8 @@ export class PgBookingRepository implements BookingRepository {
     return inTransaction(this.pool, async (client) => {
       const { rows: events } = await client.query<{ pricePaise: number }>(
         `UPDATE events SET seats_available = seats_available - $2, updated_at = $3
-       WHERE id = $1
-       RETURNING price_paise AS "pricePaise"`,
+         WHERE id = $1
+         RETURNING price_paise AS "pricePaise"`,
         [eventId, tickets, now],
       );
       const event = events[0];
@@ -37,8 +37,8 @@ export class PgBookingRepository implements BookingRepository {
       }
       const { rows } = await client.query<BookingRow>(
         `INSERT INTO bookings (user_id, event_id, tickets, total_paise, booked_at)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING ${BOOKING_COLUMNS}`,
+         VALUES ($1, $2, $3, $4, $5)
+         RETURNING ${BOOKING_COLUMNS}`,
         [userId, eventId, tickets, event.pricePaise * tickets, now],
       );
       return toBooking(rows[0] as BookingRow);
