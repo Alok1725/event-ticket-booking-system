@@ -7,3 +7,8 @@ export interface User {
   email: string;
   role: Role;
 }
+
+/** Only for checking a login: the hash must not travel further than the service. */
+export interface UserWithPasswordHash extends User {
+  passwordHash: string;
+}

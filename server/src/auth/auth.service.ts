@@ -9,6 +9,11 @@ export interface RegisterInput {
   password: string;
 }
 
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
 export interface AuthResult {
   token: string;
   user: User;
@@ -24,6 +29,15 @@ export class AuthService {
   async register(input: RegisterInput): Promise<AuthResult> {
     const passwordHash = await this.hasher.hash(input.password);
     const user = await this.users.create({ name: input.name, email: input.email, passwordHash });
+    return { token: this.tokens.issue(user), user };
+  }
+
+  async login(input: LoginInput): Promise<AuthResult> {
+    const found = await this.users.findByEmail(input.email);
+    if (!found || !(await this.hasher.verify(input.password, found.passwordHash))) {
+      throw new Error('Invalid credentials');
+    }
+    const user: User = { id: found.id, name: found.name, email: found.email, role: found.role };
     return { token: this.tokens.issue(user), user };
   }
 }

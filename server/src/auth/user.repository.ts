@@ -1,7 +1,7 @@
 import type pg from 'pg';
 import { isUniqueViolation } from '../shared/db/pg-errors.js';
 import { ConflictError } from '../shared/errors.js';
-import type { User } from './user.js';
+import type { User, UserWithPasswordHash } from './user.js';
 
 export interface NewUser {
   name: string;
@@ -11,6 +11,7 @@ export interface NewUser {
 
 export interface UserRepository {
   create(user: NewUser): Promise<User>;
+  findByEmail(email: string): Promise<UserWithPasswordHash | null>;
 }
 
 export class PgUserRepository implements UserRepository {
@@ -33,5 +34,14 @@ export class PgUserRepository implements UserRepository {
       }
       throw error;
     }
+  }
+
+  async findByEmail(email: string): Promise<UserWithPasswordHash | null> {
+    const { rows } = await this.pool.query<UserWithPasswordHash>(
+      `SELECT id, name, email, role, password_hash AS "passwordHash"
+       FROM users WHERE email = $1`,
+      [email],
+    );
+    return rows[0] ?? null;
   }
 }
