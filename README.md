@@ -1,0 +1,165 @@
+# Stubline: Event Ticket Booking System
+
+A full-stack ticket booking app built test-first. Users browse and search
+upcoming events, book tickets and cancel them. Admins create, edit and delete
+events and add seats. The server makes sure two people can never buy the same
+last seat.
+
+**Live demo:** _added after deployment_
+
+## Features
+
+**Everyone signed in**
+- Browse upcoming events, or search by name, venue, category, date range and price range.
+- Book one or more tickets. Sold-out and started events cannot be booked.
+- See your bookings, newest first, and cancel a booking until its event starts.
+
+**Admins**
+- Create, edit and delete events, and add seats to an event.
+- An event that has bookings cannot be deleted.
+- Admin screens are hidden from other users. The server also checks the role on every admin endpoint.
+
+## Tech stack
+
+| Part | Choice |
+|---|---|
+| API | Node.js, TypeScript (strict), Express 5, zod validation, JWT with bcryptjs |
+| Database | PostgreSQL 18 with plain SQL (`pg`) and versioned SQL migrations |
+| Client | React 19, TypeScript, Vite, Tailwind CSS 4, React Router 8 |
+| Tests | Vitest everywhere. Supertest against a real PostgreSQL for the API, React Testing Library for the client |
+| Tooling | ESLint (strict type-checked), Prettier, GitHub Actions CI, Docker Compose for the local database |
+
+## Project layout
+
+```
+server/       API: src/<feature>/ holds routes -> controller -> service -> repository
+  migrations/ SQL files, applied in order and recorded in schema_migrations
+  scripts/    migrate and seed-admin command-line tools
+client/       React app: pages, API client, session store
+docker/       Database init script (creates the test database)
+prompts/      Raw AI session logs, unedited
+```
+
+## Design decisions
+
+- **No overselling.** A booking takes seats with one conditional statement (shown here without its `updated_at` part):
+  `UPDATE events SET seats_available = seats_available - $2 WHERE id = $1 AND seats_available >= $2 AND starts_at > $3`,
+  where `$3` is the injected clock's time. Checking and taking happen together, so no request can slip in between. A
+  `CHECK (seats_available >= 0)` constraint guards the data as a second line.
+  Parallel-request tests prove it.
+- **Cancelling returns seats exactly once.** Only the request that actually
+  changes the booking's status gives the seats back, so a double-click cannot
+  return seats twice.
+- **Money in integer paise, times as `timestamptz`.** No floating-point money,
+  and every time is an exact instant. The client shows it in the viewer's time zone.
+- **One error shape.** Every error is `{ "error": { "code", "message" } }`
+  with a stable code (for example `INSUFFICIENT_SEATS`), produced by one
+  central error handler.
+- **Permission before state.** Cancelling someone else's booking gives `403`
+  before anything about that booking is revealed.
+- **The server owns the rules.** The UI hides or disables what will fail
+  (`canCancel`, sold-out, admin links), but every rule is enforced by the API.
+- **Injected clock.** "Has this event started?" is decided against an
+  injected clock, so tests control time.
+
+## Running locally
+
+Requirements: Node.js 26 (see `.nvmrc`) and Docker.
+
+```bash
+git clone https://github.com/Alok1725/event-ticket-booking-system.git
+cd event-ticket-booking-system
+docker compose up -d                 # PostgreSQL on localhost:5432
+
+cd server
+cp .env.example .env                 # then set JWT_SECRET and ADMIN_PASSWORD
+npm ci
+npm run migrate                      # creates the tables
+npm run seed:admin                   # creates or updates the admin account
+npm run dev                          # API on http://localhost:3000
+
+# in a second terminal
+cd client
+npm ci
+npm run dev                          # app on http://localhost:5173
+```
+
+Vite forwards `/api` to the API, so the browser sees a single origin.
+Register a normal account in the app, or sign in with the `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` from `server/.env`.
+
+## Tests
+
+```bash
+cd server && npm test                # needs the Docker database (uses ticketing_test)
+cd client && npm test
+npm run test:coverage                # in either folder: coverage report in coverage/
+```
+
+### Test report
+
+| Suite | Test files | Tests | Statements | Branches | Functions | Lines |
+|---|---|---|---|---|---|---|
+| Server | 36 | 238 passed | 100% | 100% | 100% | 100% |
+| Client | 17 | 176 passed | 100% | 98.6% | 100% | 100% |
+
+- Coverage thresholds are enforced in both `vitest.config.ts` files.
+- CI runs lint, a format check, type checks, the tests with coverage, and a
+  build for both apps on every push.
+- Each CI run uploads the JUnit and coverage reports as artifacts
+  (`server-reports`, `client-reports`).
+
+## API
+
+All endpoints are under `/api`. All except `health`, `register` and `login`
+need `Authorization: Bearer <token>`.
+
+| Method | Path | Who | Success | Notable errors |
+|---|---|---|---|---|
+| GET | `/health` | anyone | 200 | |
+| POST | `/auth/register` | anyone | 201 + session | 400, 409 `EMAIL_TAKEN` |
+| POST | `/auth/login` | anyone | 200 + session | 401 `INVALID_CREDENTIALS` |
+| GET | `/events` | user | 200, upcoming events | |
+| GET | `/events/search?name&venue&category&from&to&minPrice&maxPrice` | user | 200 | 400 |
+| POST | `/events` | admin | 201 | 400 `EVENT_IN_PAST`, 409 `EVENT_CODE_TAKEN` |
+| PUT | `/events/:id` | admin | 200 | 400 `SEATS_NOT_EDITABLE`, 404 |
+| DELETE | `/events/:id` | admin | 204 | 404, 409 `EVENT_HAS_BOOKINGS` |
+| POST | `/events/:id/add-seats` | admin | 200 | 400, 404 |
+| POST | `/events/:id/book` | user | 201 | 404, 409 `INSUFFICIENT_SEATS` / `EVENT_STARTED` |
+| GET | `/bookings/me` | user | 200, newest first, with `canCancel` | |
+| POST | `/bookings/:id/cancel` | owner | 200 | 403 `NOT_BOOKING_OWNER`, 404, 409 `BOOKING_ALREADY_CANCELLED` / `EVENT_STARTED` |
+
+Notes:
+- Prices are whole paise.
+- Times are ISO 8601 with an offset.
+- Missing or bad tokens give `401 UNAUTHENTICATED`; a wrong role gives `403 FORBIDDEN`.
+
+## Deployment (Vercel + Neon)
+
+The app is deployed as two Vercel projects from this one repository, with a
+free Neon PostgreSQL database.
+
+1. **Database.** Create a Neon project. From your machine, run the migrations
+   and seed the admin against Neon's direct connection string:
+   `DATABASE_URL=<neon-direct-url> npm run migrate`, then
+   `DATABASE_URL=<neon-direct-url> npm run seed:admin`, from `server/`. The other
+   values (JWT_SECRET, ADMIN_*) come from `server/.env`. A variable set on the
+   command line wins over `.env`.
+2. **API project.** Import the repo into Vercel with Root Directory `server`.
+   Vercel runs the Express app as a function from `src/index.ts`.
+   - Set `DATABASE_URL` to Neon's pooled connection string.
+   - Set `JWT_SECRET` to a long random value.
+3. **Client project.** Import the repo again with Root Directory `client`.
+   `client/vercel.json` rewrites `/api/*` to the API project and every other
+   path to `index.html`, so the browser sees one origin and needs no CORS.
+
+Every API response sends `Cache-Control: no-store`, so no CDN can store one
+user's data and serve it to another.
+
+## My AI Usage
+
+<!-- To be written by the author, in their own words. -->
+
+## AI session logs
+
+`prompts/` holds the raw, unedited session logs from building this project.
