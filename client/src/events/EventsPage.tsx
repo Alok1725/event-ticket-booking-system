@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ApiError } from '../api/http';
+import { errorMessage } from '../api/http';
 import { FILTER_KEYS, type EventFilters, type TicketEvent } from '../api/types';
 import { useServices } from '../services';
+import { primaryButtonClass } from '../ui/styles';
 import { EventCard } from './EventCard';
 import { SearchForm } from './SearchForm';
 
@@ -20,10 +21,6 @@ function hasAnyFilter(filters: EventFilters): boolean {
   return FILTER_KEYS.some((key) => filters[key]?.trim());
 }
 
-function messageOf(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
-}
-
 export function EventsPage() {
   const { api } = useServices();
   const [query, setQuery] = useState<Query>({ filters: null, attempt: 0 });
@@ -39,7 +36,7 @@ export function EventsPage() {
         if (latest) setView({ status: 'ready', events });
       },
       (error: unknown) => {
-        if (latest) setView({ status: 'error', message: messageOf(error) });
+        if (latest) setView({ status: 'error', message: errorMessage(error) });
       },
     );
     return () => {
@@ -87,7 +84,7 @@ export function EventsPage() {
               onClick={() => {
                 runQuery(query.filters);
               }}
-              className="rounded-full bg-stamp px-5 py-2 font-semibold text-white hover:bg-stamp-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp"
+              className={primaryButtonClass}
             >
               Try again
             </button>

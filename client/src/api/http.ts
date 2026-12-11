@@ -9,6 +9,11 @@ export class ApiError extends Error {
   }
 }
 
+/** A message fit to show the user for anything a request can throw. */
+export function errorMessage(error: unknown): string {
+  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
+}
+
 export interface HttpOptions {
   /** The current session's token, or null when logged out. */
   getToken: () => string | null;

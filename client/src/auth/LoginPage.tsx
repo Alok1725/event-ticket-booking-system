@@ -1,13 +1,7 @@
 import { useState, type SubmitEvent } from 'react';
-import { ApiError } from '../api/http';
+import { errorMessage } from '../api/http';
 import { useServices } from '../services';
-
-export const fieldClass =
-  'mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-ink shadow-sm focus:border-stamp focus:outline-none focus:ring-2 focus:ring-stamp/30';
-
-function messageOf(error: unknown): string {
-  return error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';
-}
+import { fieldClass, formAlertClass, labelClass, primaryButtonClass } from '../ui/styles';
 
 export function LoginPage() {
   const { api, sessionStore } = useServices();
@@ -28,7 +22,7 @@ export function LoginPage() {
       // Saving the session is enough: the router reacts and moves on.
       sessionStore.set(await api.login({ email, password }));
     } catch (error) {
-      setProblem(messageOf(error));
+      setProblem(errorMessage(error));
       setBusy(false);
     }
   }
@@ -40,7 +34,7 @@ export function LoginPage() {
 
       <form onSubmit={(event) => void submit(event)} noValidate className="mt-6 space-y-4">
         <div>
-          <label htmlFor="login-email" className="block text-sm font-medium text-ink-soft">
+          <label htmlFor="login-email" className={labelClass}>
             Email
           </label>
           <input
@@ -55,7 +49,7 @@ export function LoginPage() {
           />
         </div>
         <div>
-          <label htmlFor="login-password" className="block text-sm font-medium text-ink-soft">
+          <label htmlFor="login-password" className={labelClass}>
             Password
           </label>
           <input
@@ -71,19 +65,12 @@ export function LoginPage() {
         </div>
 
         {problem && (
-          <p
-            role="alert"
-            className="rounded-lg bg-stamp/10 px-3 py-2 text-sm font-medium text-stamp-deep"
-          >
+          <p role="alert" className={formAlertClass}>
             {problem}
           </p>
         )}
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="w-full rounded-full bg-stamp px-6 py-2.5 font-semibold text-white shadow-sm hover:bg-stamp-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp disabled:cursor-wait disabled:opacity-70"
-        >
+        <button type="submit" disabled={busy} className={`w-full ${primaryButtonClass}`}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
       </form>

@@ -1,5 +1,12 @@
 import { useState, type ChangeEvent, type SubmitEvent } from 'react';
 import { CATEGORIES, type EventFilters } from '../api/types';
+import {
+  fieldClass,
+  formAlertClass,
+  labelClass,
+  primaryButtonClass,
+  secondaryButtonClass,
+} from '../ui/styles';
 
 const EMPTY = {
   name: '',
@@ -11,10 +18,6 @@ const EMPTY = {
   maxPrice: '',
 };
 type FormValues = typeof EMPTY;
-
-const fieldClass =
-  'mt-1 w-full rounded-lg border border-ink/20 bg-white px-3 py-2 text-ink shadow-sm focus:border-stamp focus:outline-none focus:ring-2 focus:ring-stamp/30';
-const labelClass = 'block text-sm font-medium text-ink-soft';
 
 /** Catches inverted ranges here, so the user is told before a request is sent. */
 function findProblem(values: FormValues): string | null {
@@ -149,26 +152,16 @@ export function SearchForm({ onSearch }: { onSearch: (filters: EventFilters) => 
       </div>
 
       {problem && (
-        <p
-          role="alert"
-          className="mt-4 rounded-lg bg-stamp/10 px-3 py-2 text-sm font-medium text-stamp-deep"
-        >
+        <p role="alert" className={`mt-4 ${formAlertClass}`}>
           {problem}
         </p>
       )}
 
       <div className="mt-5 flex flex-wrap gap-3">
-        <button
-          type="submit"
-          className="rounded-full bg-stamp px-6 py-2 font-semibold text-white shadow-sm hover:bg-stamp-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp"
-        >
+        <button type="submit" className={primaryButtonClass}>
           Search
         </button>
-        <button
-          type="button"
-          onClick={clear}
-          className="rounded-full px-5 py-2 font-semibold text-ink-soft ring-1 ring-ink/20 hover:bg-paper-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-stamp"
-        >
+        <button type="button" onClick={clear} className={secondaryButtonClass}>
           Clear
         </button>
       </div>
