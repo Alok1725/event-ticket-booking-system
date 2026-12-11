@@ -90,4 +90,30 @@ describe('PUT /api/events/:id', () => {
     expect(response.body.error.code).toBe('VALIDATION_ERROR');
     expect(response.body.error.message).toContain('id');
   });
+
+  it('responds 400 SEATS_NOT_EDITABLE when the body includes seatsAvailable, and keeps the seats', async () => {
+    const response = await updateEvent(event.id, { ...newDetails, seatsAvailable: 500 });
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      error: {
+        code: 'SEATS_NOT_EDITABLE',
+        message: 'seatsAvailable cannot be changed here; use POST /api/events/:id/add-seats',
+      },
+    });
+    const { rows } = await pool.query<{ seats_available: number }>(
+      'SELECT seats_available FROM events WHERE id = $1',
+      [event.id],
+    );
+    expect(rows[0]?.seats_available).toBe(40);
+  });
+
+  it('responds 400 VALIDATION_ERROR when a detail is missing, because PUT replaces them all', async () => {
+    const { name: _name, ...withoutName } = newDetails;
+
+    const response = await updateEvent(event.id, withoutName);
+
+    expect(response.status).toBe(400);
+    expect(response.body.error.message).toContain('name');
+  });
 });
