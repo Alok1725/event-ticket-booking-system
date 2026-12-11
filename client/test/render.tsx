@@ -1,5 +1,6 @@
 import { render } from '@testing-library/react';
 import type { ReactElement } from 'react';
+import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 import type { ApiClient } from '../src/api/client';
 import type { Session } from '../src/api/types';
@@ -21,7 +22,11 @@ export function fakeApi(overrides: Partial<ApiClient> = {}): ApiClient {
 
 export function renderWithServices(
   ui: ReactElement,
-  { api = fakeApi(), session = null }: { api?: ApiClient; session?: Session | null } = {},
+  {
+    api = fakeApi(),
+    session = null,
+    route = '/',
+  }: { api?: ApiClient; session?: Session | null; route?: string } = {},
 ) {
   localStorage.clear();
   const sessionStore = createSessionStore(localStorage);
@@ -29,7 +34,9 @@ export function renderWithServices(
     sessionStore.set(session);
   }
   const result = render(
-    <ServicesContext.Provider value={{ api, sessionStore }}>{ui}</ServicesContext.Provider>,
+    <ServicesContext.Provider value={{ api, sessionStore }}>
+      <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
+    </ServicesContext.Provider>,
   );
   return { ...result, api, sessionStore };
 }
