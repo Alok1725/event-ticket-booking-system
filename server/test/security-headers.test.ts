@@ -1,0 +1,31 @@
+import type pg from 'pg';
+import request from 'supertest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { buildTestApp } from './setup/app.js';
+import { createTestPool } from './setup/database.js';
+
+describe('security headers', () => {
+  let pool: pg.Pool;
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it('sends protective headers and does not advertise the framework', async () => {
+    const response = await request(buildTestApp(pool)).get('/api/health');
+
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+    expect(response.headers['x-frame-options']).toBe('SAMEORIGIN');
+    expect(response.headers['strict-transport-security']).toMatch(/max-age=\d+/);
+    expect(response.headers['x-powered-by']).toBeUndefined();
+  });
+
+  it('sends the same headers on error responses', async () => {
+    const response = await request(buildTestApp(pool)).get('/api/no-such-route');
+
+    expect(response.status).toBe(404);
+    expect(response.headers['x-content-type-options']).toBe('nosniff');
+  });
+});
