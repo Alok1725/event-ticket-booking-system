@@ -5,7 +5,10 @@ upcoming events, book tickets and cancel them. Admins create, edit and delete
 events and add seats. The server makes sure two people can never buy the same
 last seat.
 
-**Live demo:** _added after deployment_
+**Live demo:** https://server-cqvl.vercel.app (API: https://server-theta-five-44.vercel.app/api/health)
+
+Register an account to book tickets. The free database scales to zero when idle,
+so the first request after a quiet spell can take a few seconds.
 
 ## Features
 
