@@ -49,6 +49,11 @@ export function createApp({ pool, auth, clock, clientOrigin }: AppDependencies):
   // First, so every response (errors included) carries the security headers.
   // helmet also removes X-Powered-By.
   app.use(helmet());
+  // Responses can be per-user, so no browser or CDN cache may keep them.
+  app.use((_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
   // Only the configured frontend may call from a browser on another origin.
   // An array matches exactly; a plain string would be sent to every caller.
   app.use(cors({ origin: clientOrigin ? [clientOrigin] : false }));
