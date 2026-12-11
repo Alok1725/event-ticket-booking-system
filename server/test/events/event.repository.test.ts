@@ -59,3 +59,21 @@ describe('PgEventRepository.update', () => {
     expect(updated).toBeNull();
   });
 });
+
+describe('PgEventRepository.delete', () => {
+  let pool: pg.Pool;
+  beforeAll(() => {
+    pool = createTestPool();
+  });
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  it('only translates the has-bookings violation; other database errors pass through unchanged', async () => {
+    // Bypasses the HTTP uuid check on purpose, so PostgreSQL rejects the id itself.
+    const attempt = new PgEventRepository(pool).delete('not-a-uuid');
+
+    await expect(attempt).rejects.toMatchObject({ code: '22P02' }); // invalid_text_representation
+    await expect(attempt).rejects.not.toBeInstanceOf(ConflictError);
+  });
+});
